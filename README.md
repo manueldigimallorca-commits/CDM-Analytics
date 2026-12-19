@@ -15,11 +15,11 @@ Visor de escritorio para exprimir el **CDM** (Excel de cartera de distribuidores
 No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. En portátiles corporativos no salta Defender porque no hay binarios.
 
 - **Recomendado:** CDM completo con hojas `Base General` y `Portada` (formato 2026).
-- También admite el formato antiguo de una sola hoja `CDM Movil` (sin histórico, sin objetivos ni avisos de objetivo/bonos).
+- También admite el formato antiguo de una sola hoja `CDM Movil` (sin histórico `*.YYMM`; usa M-3/M-2/M-1 para los últimos meses cerrados, sin objetivos ni avisos de objetivo/bonos).
 
 ---
 
-## Qué incluye (Entrega 2 · v0.2.0)
+## Qué incluye (Entrega 2 · v0.2.1)
 
 ### Portada
 - Periodo del CDM (fecha de modificación del Excel), comercial, coordinador, nº de activos y fecha de importación.
@@ -65,7 +65,7 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 
 | Hoja | Uso |
 |---|---|
-| `Base General` | Cartera, ventas, objetivos, bonos (`Recuento`) e histórico mensual (`Fibra.2501…2608`, `Pospago/Posp.…`, `Prepago/Prep.…`, `Digi Tv.…`) |
+| `Base General` | Cartera, ventas, objetivos, bonos (`Recuento`) e histórico mensual (`Fibra.2501…2608`, `Pospago/Posp.…`, `Prepago/Prep.…`, `Digi Tv.…`). Si faltan columnas `*.YYMM` de los últimos meses cerrados, se completan con `M-3`, `M-2` y `M-1`; la serie termina en el último mes completo (no incluye el ACT del mes en curso) |
 | `Portada` | Cump, YTD, vs MA/LY, aperturas/cierres y dealers efectivos |
 | `Backoffice` | Pendiente para la Entrega 3 |
 

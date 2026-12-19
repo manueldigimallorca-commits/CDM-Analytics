@@ -1,5 +1,11 @@
 # Changelog · CDM Analytics
 
+## v0.2.1 — 2026-12-19
+
+- **Histórico completado hasta el último mes cerrado**: si `Base General` no incluye las columnas `*.YYMM` de los meses recientes (por ejemplo, un CDM de diciembre con histórico hasta agosto), se completan por dealer con `M-3`, `M-2` y `M-1`. La serie se detiene en el último mes finalizado y no añade el ACT del mes en curso.
+- Afecta automáticamente a Portada, Ficha del dealer, Evolutivos, Rankings y totales.
+- El formato antiguo `CDM Movil` también muestra los últimos 3 meses cerrados si tiene M-3/M-2/M-1.
+
 ## v0.2.0 — 2026-12-19
 
 Entrega 2: análisis agregado, rankings y alertas globales.

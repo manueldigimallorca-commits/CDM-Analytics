@@ -284,7 +284,7 @@
     return fallback ? { sheet: workbook.Sheets[fallback], name: fallback } : null;
   }
 
-  function getWorkbookPeriod(workbook, file) {
+  function getWorkbookDate(workbook, file) {
     let date = null;
     const props = workbook && workbook.Props;
     if (props && props.ModifiedDate) {
@@ -295,8 +295,21 @@
       const parsed = new Date(file.lastModified);
       if (!isNaN(parsed.getTime())) date = parsed;
     }
-    if (date) return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
-    return '';
+    return date;
+  }
+
+  function formatPeriodLabel(date) {
+    return date ? `${MONTHS[date.getMonth()]} ${date.getFullYear()}` : '';
+  }
+
+  function getWorkbookPeriod(workbook, file) {
+    return formatPeriodLabel(getWorkbookDate(workbook, file));
+  }
+
+  function monthKeyOffset(date, offset) {
+    if (!date || isNaN(date.getTime())) return null;
+    const d = new Date(date.getFullYear(), date.getMonth() + offset, 1);
+    return String(d.getFullYear() % 100).padStart(2, '0') + String(d.getMonth() + 1).padStart(2, '0');
   }
 
   // ---------- Portada ----------
@@ -363,7 +376,7 @@
   }
 
   // ---------- Base General ----------
-  function parseBaseGeneral(workbook) {
+  function parseBaseGeneral(workbook, periodDate) {
     const sheetInfo = pickDealerSheet(workbook);
     if (!sheetInfo || !sheetInfo.sheet) return null;
     const matrix = XLSX.utils.sheet_to_json(sheetInfo.sheet, { header: 1, defval: '' });
@@ -412,6 +425,24 @@
     });
     const monthKeySet = new Set();
     PRODUCT_ORDER.forEach((pk) => Object.keys(histCols[pk]).forEach((k) => monthKeySet.add(k)));
+    const existingMonthKeys = Array.from(monthKeySet).sort();
+    const lastExistingKey = existingMonthKeys.length ? existingMonthKeys[existingMonthKeys.length - 1] : null;
+    // Completar meses cerrados recientes (M-3, M-2, M-1) si Base General no trae columnas *.YYMM para ellos.
+    // No se añade el mes en curso (ACT): la serie termina en el último mes completo.
+    const extraMonthFields = {};
+    if (periodDate && !isNaN(periodDate.getTime())) {
+      const targets = [
+        { key: monthKeyOffset(periodDate, -3), field: 'm3' },
+        { key: monthKeyOffset(periodDate, -2), field: 'm2' },
+        { key: monthKeyOffset(periodDate, -1), field: 'm1' }
+      ];
+      targets.forEach((t) => {
+        if (!t.key || monthKeySet.has(t.key)) return;
+        if (lastExistingKey && t.key <= lastExistingKey) return;
+        monthKeySet.add(t.key);
+        extraMonthFields[t.key] = t.field;
+      });
+    }
     const monthKeys = Array.from(monthKeySet).sort();
     const monthLabels = monthKeys.map((k) => {
       const yy = parseInt(k.slice(0, 2), 10);
@@ -489,7 +520,9 @@
           cump: (obj != null && obj > 0 && rawProy != null) ? rawProy / obj : null,
           hist: monthKeys.map((k) => {
             const idx = histCols[pk][k];
-            return idx == null ? null : num(row, idx);
+            if (idx != null) return num(row, idx);
+            const field = extraMonthFields[k];
+            return field ? num(row, pi[field]) : null;
           })
         };
       }
@@ -547,13 +580,14 @@
     try {
       const buffer = await file.arrayBuffer();
       const workbook = XLSX.read(buffer, { type: 'array' });
-      const base = parseBaseGeneral(workbook);
+      const periodDate = getWorkbookDate(workbook, file);
+      const base = parseBaseGeneral(workbook, periodDate);
       if (!base || base.dealers.length === 0) throw new Error('No se han encontrado distribuidores en el Excel.');
       const portadaName = findSheetName(workbook, 'portada');
       const portada = portadaName ? parsePortadaSheet(workbook.Sheets[portadaName]) : null;
 
       state.fileName = file.name;
-      state.period = getWorkbookPeriod(workbook, file);
+      state.period = formatPeriodLabel(periodDate);
       state.uploadedAt = nowLabel();
       state.comercial = base.comercial || '';
       state.coordinador = base.coordinador || '';
