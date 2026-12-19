@@ -1,0 +1,21 @@
+# Datos reales: NUNCA subir a un repositorio
+datos/
+*.xlsx
+*.xls
+*.xlsm
+*.xlsb
+*.csv
+~$*
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
+
+# Temporales
+*.tmp
+*.log

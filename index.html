@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CDM Analytics</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23001e4d'/%3E%3Cpath d='M16 46V34M26 46V22M36 46V28M46 46V16' stroke='%23ffcc00' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="brand-logo">CDM</div>
+        <div class="brand-text">
+          <div class="brand-name">CDM Analytics</div>
+          <div class="brand-sub">Visor de cartera</div>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Secciones">
+        <button type="button" class="nav-btn active" id="navDashboard" data-view="dashboard" disabled>Portada</button>
+        <button type="button" class="nav-btn" id="navDealers" data-view="dealers" disabled>Cartera</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div id="periodBadge" class="period-badge hidden">—</div>
+        <div id="sidebarFile" class="sidebar-file hidden"></div>
+        <div class="privacy">Los datos se leen y analizan solo en este equipo. Nada se sube a Internet.</div>
+      </div>
+    </aside>
+
+    <div id="main">
+      <header id="topbar">
+        <div id="topbarTitle">Portada</div>
+        <div id="topbarMeta" class="topbar-meta"></div>
+        <label for="cdmFileInput" class="btn primary" id="openCdmLabel">Abrir CDM</label>
+        <input type="file" id="cdmFileInput" accept=".xlsx,.xls" hidden>
+      </header>
+
+      <div id="content">
+        <section id="emptyState" class="empty-state">
+          <div class="empty-card" id="dropZone">
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 64 64" width="64" height="64"><rect width="64" height="64" rx="14" fill="#001e4d"/><path d="M16 46V34M26 46V22M36 46V28M46 46V16" stroke="#ffcc00" stroke-width="6" stroke-linecap="round"/></svg>
+            </div>
+            <h1>Analiza tu CDM en el escritorio</h1>
+            <p>Abre el Excel del CDM y explora la cartera, los objetivos y la evolución mensual. Todo se procesa en este equipo: el archivo no se sube a ningún servidor.</p>
+            <label for="cdmFileInput" class="btn primary big">Abrir CDM (.xlsx)</label>
+            <p class="empty-hint">También puedes arrastrar el archivo aquí · CDM completo con hojas <code>Base General</code> y <code>Portada</code></p>
+          </div>
+        </section>
+
+        <section id="dashboardView" class="view hidden">
+          <div id="dashboardHeader" class="dashboard-header"></div>
+          <div id="productCards" class="product-cards"></div>
+          <div id="summaryStats" class="summary-stats"></div>
+          <div class="panel chart-panel">
+            <div class="panel-head">
+              <div>
+                <h3>Evolución mensual de la cartera activa</h3>
+                <p class="panel-sub">Suma de las ventas mensuales de todos los distribuidores activos</p>
+              </div>
+              <div class="product-tabs" id="portfolioTabs"></div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="portfolioChart"></canvas>
+              <div id="portfolioChartEmpty" class="chart-empty hidden">Este Excel no incluye histórico mensual.</div>
+            </div>
+          </div>
+        </section>
+
+        <section id="dealersView" class="view hidden">
+          <div class="filters-bar">
+            <input type="search" id="dealerSearch" placeholder="Buscar ID, nombre, CP, zona…" aria-label="Buscar distribuidor">
+            <select id="filterSubzona" aria-label="Subzona"><option value="">Todas las subzonas</option></select>
+            <select id="filterMunicipio" aria-label="Municipio"><option value="">Todos los municipios</option></select>
+            <select id="filterHuella" aria-label="Huella"><option value="">Todas las huellas</option></select>
+            <select id="filterStatus" aria-label="Estado">
+              <option value="Activ">Activos</option>
+              <option value="Inactiv">Inactivos</option>
+              <option value="">Todos</option>
+            </select>
+            <button type="button" id="clearFilters" class="btn ghost">Limpiar</button>
+          </div>
+          <div id="dealersCount" class="list-count"></div>
+          <div class="table-wrap">
+            <table id="dealersTable">
+              <thead>
+                <tr>
+                  <th data-sort="id">ID</th>
+                  <th data-sort="n">Distribuidor</th>
+                  <th data-sort="z">Subzona</th>
+                  <th data-sort="m">Municipio</th>
+                  <th data-sort="h">Huella</th>
+                  <th data-sort="status">Estado</th>
+                  <th data-sort="fib" class="num">Fibra</th>
+                  <th data-sort="mov" class="num">Pospago</th>
+                  <th data-sort="p" class="num">Prepago</th>
+                  <th data-sort="tv" class="num">TV</th>
+                  <th data-sort="bonos" class="num">Bonos</th>
+                  <th data-sort="alerts" class="num">Avisos</th>
+                </tr>
+              </thead>
+              <tbody id="dealersBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="dealerView" class="view hidden">
+          <div class="detail-top">
+            <button type="button" id="backToDealers" class="btn ghost">← Volver a la cartera</button>
+            <span id="detailId" class="detail-id"></span>
+          </div>
+          <div id="dealerHeader" class="dealer-header"></div>
+          <div id="dealerAlerts" class="dealer-alerts hidden"></div>
+          <div id="dealerProducts" class="dealer-product-grid"></div>
+          <div class="panel chart-panel">
+            <div class="panel-head">
+              <div>
+                <h3 id="dealerChartTitle">Evolución mensual</h3>
+                <p class="panel-sub">Histórico mensual del distribuidor</p>
+              </div>
+              <div class="product-tabs" id="dealerTabs"></div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="dealerChart"></canvas>
+              <div id="dealerChartEmpty" class="chart-empty hidden">Este Excel no incluye histórico mensual.</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="loadingOverlay" class="loading-overlay hidden"><div class="loading-box">Leyendo CDM…</div></div>
+  <div id="notice" class="notice hidden" role="status"></div>
+
+  <script src="assets/vendor/xlsx.full.min.js"></script>
+  <script src="assets/vendor/chart.umd.min.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
