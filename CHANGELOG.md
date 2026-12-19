@@ -1,5 +1,17 @@
 # Changelog · CDM Analytics
 
+## v0.2.0 — 2026-12-19
+
+Entrega 2: análisis agregado, rankings y alertas globales.
+
+- **Evolutivos**: evolución mensual de la cartera activa por subzona, municipio, huella, categoría Fibra y categoría Prepago, con pestañas por producto y gráfica multilínea de 20 meses (top grupos + «Otros» si hay más de 9).
+- **Tabla comparativa por grupo**: dealers, ACT, proyección, objetivo, % objetivo, M-1, M-3, LY, var. M-1, var. LY, cuota y fila total; columnas ordenables.
+- **Rankings y comparativas**: Top 10 y Fondo 10 por producto y métrica (ACT, vs M-1, vs LY, % objetivo), barras proporcionales, resumen comparativo y acceso a la ficha del dealer conservando el origen.
+- **Alertas globales**: KPIs de avisos en activos (ventas a cero, objetivo bajo, bonos altos con Prepago bajo), filtros por tipo, buscador, listado con detalle y desglose por subzona.
+- **Portada**: banner de avisos globales con acceso a Alertas; contador de avisos en el menú lateral.
+- **Navegación**: nuevas secciones Evolutivos, Rankings y Alertas; botón «Volver» de la ficha adaptado a la vista de origen.
+- Compatibilidad mantenida con el formato antiguo `CDM Movil` (sin histórico: Evolutivos muestra aviso y el resto de vistas sigue funcionando).
+
 ## v0.1.0 — 2026-12-19
 
 Primera entrega (MVP) del visor de escritorio del CDM, en HTML/CSS/JS clásico para abrir en Chrome sin instalación.

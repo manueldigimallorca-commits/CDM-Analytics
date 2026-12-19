@@ -19,7 +19,7 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 
 ---
 
-## Qué incluye (Entrega 1 · v0.1.0)
+## Qué incluye (Entrega 2 · v0.2.0)
 
 ### Portada
 - Periodo del CDM (fecha de modificación del Excel), comercial, coordinador, nº de activos y fecha de importación.
@@ -27,7 +27,23 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
   - Ventas actuales (ACT), Proyección y Objetivo.
   - % objetivo (Cump de `Portada`), YTD, Cumplimiento YTD, vs MA y vs LY.
 - **Resumen de cartera**: dealers activos, bonos activados, aperturas/cierres 3m y dealers efectivos 3m.
+- **Banner de avisos globales** con acceso directo a la sección de Alertas.
 - **Gráfica de evolución mensual** de la cartera activa (suma de los 20 meses disponibles, con pestañas por producto).
+
+### Evolutivos
+- Agregación mensual de la cartera activa por **subzona**, **municipio**, **huella**, **categoría Fibra** y **categoría Prepago**, con pestañas por producto (Fibra, Pospago, Prepago, TV).
+- Gráfica multilínea de los **20 meses de histórico** por grupo (los grupos con más peso y «Otros» si hay muchos).
+- **Tabla comparativa por grupo** ordenable: dealers, ACT, proyección, objetivo, % objetivo, M-1, M-3, LY, variaciones vs M-1/LY, cuota sobre la cartera activa y fila total.
+
+### Rankings y comparativas
+- Top 10 y Fondo 10 de distribuidores activos por producto y métrica: **ventas ACT**, **crecimiento vs M-1**, **crecimiento vs LY** y **cumplimiento de objetivo**.
+- Barras proporcionales, comparación con la media/cartera y resumen de indicadores (dealers con dato, total, media, en positivo/negativo, ≥100 %, <60 %).
+- Clic en cualquier dealer para abrir su ficha y volver al ranking.
+
+### Alertas globales
+- Resumen de los avisos de todos los distribuidores activos: dealers con avisos, **ventas a cero**, **objetivo bajo** y **bonos altos con Prepago bajo**.
+- Filtros por tipo de aviso y buscador por dealer, ID, subzona, municipio o huella.
+- Listado de dealers con detalle de cada aviso, acceso directo a su ficha y desglose de avisos por subzona.
 
 ### Cartera (explorador de dealers)
 - Tabla de todos los distribuidores con filtros por **subzona**, **municipio**, **huella** y **estado** (Activos / Inactivos / Todos), buscador libre y ordenación por cualquier columna.
@@ -93,7 +109,7 @@ No hay dependencias externas ni CDN: todo se carga desde la propia carpeta.
 
 ## Roadmap
 
-- **Entrega 2:** evolutivos agregados por subzona/municipio/huella/categoría, rankings y comparativas, alertas globales.
+- **Entrega 2 (v0.2.0):** evolutivos agregados por subzona/municipio/huella/categoría, rankings y comparativas, alertas globales. ✅
 - **Entrega 3:** Backoffice (pedidos e instalaciones), exportaciones e informes.
 
 ## Actualización
