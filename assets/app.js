@@ -56,6 +56,15 @@
     sort: { key: 'id', dir: 1 },
     boFilters: { q: '', validity: 'valid', product: '', orderStatus: '', installStatus: '', subzona: '', from: '', to: '' },
     boSort: { key: 'insertDate', dir: -1 },
+    compare: {
+      a: null,
+      b: null,
+      product: 'fib',
+      dim: 'subzona',
+      filters: { q: '', subzona: '', huella: '', change: '' },
+      dealerSort: { key: 'delta', dir: -1 },
+      groupSort: { key: 'actB', dir: -1 }
+    },
     analysis: {
       dim: 'subzona',
       product: 'fib',
@@ -65,7 +74,7 @@
       alertFilter: 'all',
       alertQuery: ''
     },
-    charts: { portfolio: null, dealer: null, evo: null }
+    charts: { portfolio: null, dealer: null, evo: null, compare: null }
   };
 
   // ---------- Utilidades ----------
@@ -294,6 +303,29 @@
     return fallback ? { sheet: workbook.Sheets[fallback], name: fallback } : null;
   }
 
+  function monthIndexFromFileName(name) {
+    if (!name) return null;
+    const tokens = norm(name).split(/[^a-z]+/).filter(Boolean);
+    const map = {
+      ene: 0, enero: 0, jan: 0, january: 0,
+      feb: 1, febrero: 1, february: 1,
+      mar: 2, marzo: 2, march: 2,
+      abr: 3, abril: 3, apr: 3, april: 3,
+      may: 4, mayo: 4,
+      jun: 5, junio: 5, june: 5,
+      jul: 6, julio: 6, july: 6,
+      ago: 7, agosto: 7, aug: 7, august: 7,
+      sep: 8, sept: 8, septiembre: 8, september: 8,
+      oct: 9, octubre: 9, october: 9,
+      nov: 10, noviembre: 10, november: 10,
+      dic: 11, diciembre: 11, dec: 11, december: 11
+    };
+    for (const t of tokens) {
+      if (map[t] != null) return map[t];
+    }
+    return null;
+  }
+
   function getWorkbookDate(workbook, file) {
     let date = null;
     const props = workbook && workbook.Props;
@@ -304,6 +336,15 @@
     if (!date && file && typeof file.lastModified === 'number') {
       const parsed = new Date(file.lastModified);
       if (!isNaN(parsed.getTime())) date = parsed;
+    }
+    const nameMonth = monthIndexFromFileName(file && file.name);
+    if (date && nameMonth != null) {
+      let year = date.getFullYear();
+      let candidate = new Date(year, nameMonth, 1);
+      if (candidate.getTime() > date.getTime()) {
+        candidate = new Date(year - 1, nameMonth, 1);
+      }
+      return candidate;
     }
     return date;
   }
@@ -703,6 +744,36 @@
   }
 
   // ---------- Lectura del archivo ----------
+  function parseCdmWorkbook(workbook, file) {
+    const periodDate = getWorkbookDate(workbook, file);
+    const base = parseBaseGeneral(workbook, periodDate);
+    if (!base || base.dealers.length === 0) throw new Error('No se han encontrado distribuidores en el Excel.');
+    const portadaName = findSheetName(workbook, 'portada');
+    const portada = portadaName ? parsePortadaSheet(workbook.Sheets[portadaName]) : null;
+    const boName = findSheetName(workbook, 'backoffice');
+    const backoffice = boName ? parseBackofficeSheet(workbook.Sheets[boName], boName) : null;
+    const dealerById = new Map(base.dealers.map((d) => [String(d.id), d]));
+    if (backoffice) {
+      backoffice.orders.forEach((o) => {
+        const d = dealerById.get(String(o.dealerId));
+        if (d) { o.subzona = d.subzona; o.municipio = d.municipio; }
+      });
+    }
+    return {
+      fileName: file && file.name ? file.name : '',
+      periodDate: periodDate,
+      period: formatPeriodLabel(periodDate),
+      comercial: base.comercial || '',
+      coordinador: base.coordinador || '',
+      dealers: base.dealers,
+      dealerById: dealerById,
+      monthKeys: base.monthKeys,
+      monthLabels: base.monthLabels,
+      portada: portada,
+      backoffice: backoffice
+    };
+  }
+
   async function loadFile(file) {
     if (!file) return;
     if (!/\.(xlsx|xls)$/i.test(file.name)) {
@@ -717,31 +788,19 @@
     try {
       const buffer = await file.arrayBuffer();
       const workbook = XLSX.read(buffer, { type: 'array' });
-      const periodDate = getWorkbookDate(workbook, file);
-      const base = parseBaseGeneral(workbook, periodDate);
-      if (!base || base.dealers.length === 0) throw new Error('No se han encontrado distribuidores en el Excel.');
-      const portadaName = findSheetName(workbook, 'portada');
-      const portada = portadaName ? parsePortadaSheet(workbook.Sheets[portadaName]) : null;
-      const boName = findSheetName(workbook, 'backoffice');
-      const backoffice = boName ? parseBackofficeSheet(workbook.Sheets[boName], boName) : null;
+      const dataset = parseCdmWorkbook(workbook, file);
 
-      state.fileName = file.name;
-      state.period = formatPeriodLabel(periodDate);
+      state.fileName = dataset.fileName;
+      state.period = dataset.period;
       state.uploadedAt = nowLabel();
-      state.comercial = base.comercial || '';
-      state.coordinador = base.coordinador || '';
-      state.dealers = base.dealers;
-      state.dealerById = new Map(base.dealers.map((d) => [String(d.id), d]));
-      if (backoffice) {
-        backoffice.orders.forEach((o) => {
-          const d = state.dealerById.get(String(o.dealerId));
-          if (d) { o.subzona = d.subzona; o.municipio = d.municipio; }
-        });
-      }
-      state.backoffice = backoffice;
-      state.monthKeys = base.monthKeys;
-      state.monthLabels = base.monthLabels;
-      state.portada = portada;
+      state.comercial = dataset.comercial;
+      state.coordinador = dataset.coordinador;
+      state.dealers = dataset.dealers;
+      state.dealerById = dataset.dealerById;
+      state.backoffice = dataset.backoffice;
+      state.monthKeys = dataset.monthKeys;
+      state.monthLabels = dataset.monthLabels;
+      state.portada = dataset.portada;
       state.activeDealerId = null;
       state.dealerOrigin = 'dealers';
       state.portfolioProduct = 'fib';
@@ -855,7 +914,8 @@
       evolutivos: 'evolutivosView',
       rankings: 'rankingsView',
       alertas: 'alertasView',
-      backoffice: 'backofficeView'
+      backoffice: 'backofficeView',
+      compare: 'compareView'
     };
     Object.keys(viewEls).forEach((key) => {
       const el = $(viewEls[key]);
@@ -867,13 +927,14 @@
     else if (view === 'rankings') activeNav = 'navRankings';
     else if (view === 'alertas') activeNav = 'navAlertas';
     else if (view === 'backoffice') activeNav = 'navBackoffice';
+    else if (view === 'compare') activeNav = 'navCompare';
     else if (view === 'dealers' || view === 'dealer') {
       if (view === 'dealer' && state.dealerOrigin === 'rankings') activeNav = 'navRankings';
       else if (view === 'dealer' && state.dealerOrigin === 'alertas') activeNav = 'navAlertas';
       else if (view === 'dealer' && state.dealerOrigin === 'backoffice') activeNav = 'navBackoffice';
       else activeNav = 'navDealers';
     }
-    ['navDashboard', 'navDealers', 'navEvolutivos', 'navRankings', 'navAlertas', 'navBackoffice'].forEach((id) => {
+    ['navDashboard', 'navDealers', 'navEvolutivos', 'navRankings', 'navAlertas', 'navBackoffice', 'navCompare'].forEach((id) => {
       const btn = $(id);
       if (btn) btn.classList.toggle('active', id === activeNav);
     });
@@ -883,6 +944,7 @@
     else if (view === 'rankings') $('topbarTitle').textContent = 'Rankings';
     else if (view === 'alertas') $('topbarTitle').textContent = 'Alertas';
     else if (view === 'backoffice') $('topbarTitle').textContent = 'Backoffice';
+    else if (view === 'compare') $('topbarTitle').textContent = 'Comparar CDMs';
     else if (view === 'dealer') {
       const d = state.dealers.find((x) => x.id === state.activeDealerId);
       $('topbarTitle').textContent = d ? d.n : 'Distribuidor';
@@ -892,6 +954,13 @@
   }
 
   function openView(view) {
+    if (view === 'compare') {
+      state.activeDealerId = null;
+      showView('compare');
+      renderCompare();
+      window.scrollTo({ top: 0 });
+      return;
+    }
     if (!state.dealers.length) return;
     state.activeDealerId = null;
     if (view === 'dashboard') {
@@ -1023,6 +1092,7 @@
     if (state.charts.portfolio) { try { state.charts.portfolio.destroy(); } catch (e) {} state.charts.portfolio = null; }
     if (state.charts.dealer) { try { state.charts.dealer.destroy(); } catch (e) {} state.charts.dealer = null; }
     if (state.charts.evo) { try { state.charts.evo.destroy(); } catch (e) {} state.charts.evo = null; }
+    if (state.charts.compare) { try { state.charts.compare.destroy(); } catch (e) {} state.charts.compare = null; }
   }
 
   function chartAvailable() {
@@ -2039,6 +2109,519 @@
     showNotice(`Exportados ${formatInt(list.length)} pedidos a CSV`, 'ok');
   }
 
+  // ---------- Comparar CDMs ----------
+  function formatSignedInt(v) {
+    if (!isNum(v)) return '—';
+    const r = Math.round(v);
+    return (r > 0 ? '+' : '') + formatInt(r);
+  }
+
+  function compareAct(d, pk) {
+    return d && d[pk] && isNum(d[pk].act) ? d[pk].act : 0;
+  }
+
+  function compareActive(ds) {
+    return ds ? ds.dealers.filter(isActive) : [];
+  }
+
+  function populateCompareFilters() {
+    const datasets = [state.compare.a, state.compare.b].filter(Boolean);
+    const dealers = [];
+    datasets.forEach((ds) => ds.dealers.forEach((d) => dealers.push(d)));
+    fillSelect('compareSubzona', uniqueSorted(dealers.map((d) => d.subzona)), 'Todas las subzonas');
+    fillSelect('compareHuella', uniqueSorted(dealers.map((d) => d.huella)), 'Todas las huellas');
+  }
+
+  function resetCompareControls() {
+    state.compare.filters = { q: '', subzona: '', huella: '', change: '' };
+    [['compareSearch', ''], ['compareSubzona', ''], ['compareHuella', ''], ['compareChange', '']].forEach((pair) => {
+      const el = $(pair[0]);
+      if (el) el.value = pair[1];
+    });
+  }
+
+  function isCurrentMonthDataset(ds) {
+    if (!ds || !ds.periodDate) return false;
+    const now = new Date();
+    return ds.periodDate.getFullYear() === now.getFullYear() && ds.periodDate.getMonth() === now.getMonth();
+  }
+
+  function updateCompareFileCards() {
+    const defs = [
+      { slot: 'a', card: 'compareCardA', name: 'compareNameA', meta: 'compareMetaA', empty: 'Selecciona un CDM cerrado.' },
+      { slot: 'b', card: 'compareCardB', name: 'compareNameB', meta: 'compareMetaB', empty: 'Selecciona un CDM cerrado.' }
+    ];
+    defs.forEach((def) => {
+      const ds = state.compare[def.slot];
+      const card = $(def.card);
+      if (!card) return;
+      if (!ds) {
+        card.classList.remove('loaded', 'warn');
+        $(def.name).textContent = 'Sin cargar';
+        $(def.meta).textContent = def.empty;
+        return;
+      }
+      const current = isCurrentMonthDataset(ds);
+      card.classList.add('loaded');
+      card.classList.toggle('warn', current);
+      $(def.name).textContent = ds.fileName || 'CDM cargado';
+      $(def.meta).textContent = `${ds.period || 'Periodo ?'} · ${formatInt(compareActive(ds).length)} activos · ${formatInt(ds.dealers.length)} dealers${current ? ' · ⚠ CDM del mes en curso' : ''}`;
+    });
+  }
+
+  async function loadCompareFile(slot, file) {
+    if (!file) return;
+    if (!/\.(xlsx|xls)$/i.test(file.name)) {
+      showNotice('Selecciona un archivo Excel (.xlsx o .xls).', 'error');
+      return;
+    }
+    if (typeof XLSX === 'undefined') {
+      showNotice('No se ha cargado el lector de Excel (assets/vendor/xlsx.full.min.js).', 'error');
+      return;
+    }
+    setLoading(true);
+    try {
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array' });
+      const dataset = parseCdmWorkbook(workbook, file);
+      state.compare[slot] = dataset;
+      populateCompareFilters();
+      resetCompareControls();
+      renderCompare();
+      showNotice(`CDM ${slot === 'a' ? 'anterior' : 'actual'} cargado: ${dataset.period || dataset.fileName}`, 'ok');
+    } catch (err) {
+      console.error(err);
+      showNotice('No se pudo leer el CDM: ' + (err && err.message ? err.message : 'archivo no válido'), 'error');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function buildCompareGroupRows(dimKey, pk) {
+    const a = state.compare.a;
+    const b = state.compare.b;
+    if (!a || !b) return [];
+    const dim = DIMENSIONS[dimKey] || DIMENSIONS.subzona;
+    const map = new Map();
+    const add = (ds, side) => {
+      for (const d of compareActive(ds)) {
+        const raw = dim.get(d);
+        const key = raw == null || String(raw).trim() === '' ? 's/d' : String(raw).trim();
+        let g = map.get(key);
+        if (!g) {
+          g = { key: key, label: displayDimValue(key), dealersA: 0, dealersB: 0, actA: 0, actB: 0 };
+          map.set(key, g);
+        }
+        if (side === 'A') {
+          g.dealersA++;
+          g.actA += compareAct(d, pk);
+        } else {
+          g.dealersB++;
+          g.actB += compareAct(d, pk);
+        }
+      }
+    };
+    add(a, 'A');
+    add(b, 'B');
+    return Array.from(map.values()).map((g) => {
+      const delta = g.actB - g.actA;
+      return Object.assign({}, g, { delta: delta, var: g.actA > 0 ? delta / g.actA : null });
+    });
+  }
+
+  function buildCompareDealerRows(pk) {
+    const a = state.compare.a;
+    const b = state.compare.b;
+    if (!a || !b) return [];
+    const ids = new Set([...a.dealerById.keys(), ...b.dealerById.keys()]);
+    const rows = [];
+    for (const id of ids) {
+      const dA = a.dealerById.get(id);
+      const dB = b.dealerById.get(id);
+      const activeA = !!dA && isActive(dA);
+      const activeB = !!dB && isActive(dB);
+      const prev = compareAct(dA, pk);
+      const curr = compareAct(dB, pk);
+      if (!activeA && !activeB && prev === 0 && curr === 0) continue;
+      const meta = dB || dA;
+      const delta = curr - prev;
+      const varPct = prev > 0 ? delta / prev : null;
+      let statusKey = 'igual';
+      let statusLabel = 'Igual';
+      let statusClass = 'pill-inactive';
+      if (!dA) {
+        statusKey = 'nuevo'; statusLabel = 'Nuevo'; statusClass = 'pill-info';
+      } else if (!dB) {
+        statusKey = 'salida'; statusLabel = 'Sale'; statusClass = 'pill-danger';
+      } else if (prev === 0 && curr > 0) {
+        statusKey = 'nuevo'; statusLabel = 'Nuevo'; statusClass = 'pill-info';
+      } else if (prev > 0 && curr === 0) {
+        statusKey = 'perdido'; statusLabel = 'Cae a 0'; statusClass = 'pill-danger';
+      } else if (delta > 0) {
+        statusKey = 'sube'; statusLabel = 'Sube'; statusClass = 'pill-active';
+      } else if (delta < 0) {
+        statusKey = 'baja'; statusLabel = 'Baja'; statusClass = 'pill-danger';
+      }
+      rows.push({
+        id: id,
+        n: meta.n,
+        subzona: meta.subzona,
+        municipio: meta.municipio,
+        huella: meta.huella,
+        prev: prev,
+        curr: curr,
+        delta: delta,
+        var: varPct,
+        statusKey: statusKey,
+        statusLabel: statusLabel,
+        statusClass: statusClass
+      });
+    }
+    return rows;
+  }
+
+  function sortCompareRows(rows, sort, getters) {
+    const get = getters[sort.key] || Object.values(getters)[0];
+    const dir = sort.dir;
+    return rows.slice().sort((a, b) => {
+      const va = get(a);
+      const vb = get(b);
+      const aMissing = va == null || (typeof va === 'number' && !Number.isFinite(va));
+      const bMissing = vb == null || (typeof vb === 'number' && !Number.isFinite(vb));
+      if (aMissing && bMissing) return 0;
+      if (aMissing) return 1;
+      if (bMissing) return -1;
+      let cmp;
+      if (typeof va === 'number' && typeof vb === 'number') cmp = va - vb;
+      else cmp = String(va).localeCompare(String(vb), 'es');
+      return cmp * dir;
+    });
+  }
+
+  function renderCompareChart(groupRows, pk, dim, labelA, labelB) {
+    const canvas = $('compareChart');
+    const emptyEl = $('compareChartEmpty');
+    if (!canvas || !emptyEl) return;
+    if (state.charts.compare) { try { state.charts.compare.destroy(); } catch (e) {} state.charts.compare = null; }
+    if (!groupRows.length || !chartAvailable()) {
+      canvas.classList.add('hidden');
+      emptyEl.textContent = !chartAvailable() ? 'No se ha podido cargar la librería de gráficas.' : 'Sin datos para comparar.';
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+    canvas.classList.remove('hidden');
+    emptyEl.classList.add('hidden');
+    const topRows = groupRows.slice()
+      .sort((a, b) => Math.max(b.actA, b.actB) - Math.max(a.actA, a.actB))
+      .slice(0, 10);
+    const info = PRODUCTS[pk];
+    const options = baseChartOptions();
+    options.plugins.tooltip.displayColors = true;
+    options.plugins.tooltip.boxPadding = 3;
+    options.plugins.legend = {
+      display: true,
+      position: 'bottom',
+      labels: {
+        usePointStyle: true,
+        pointStyle: 'rectRounded',
+        boxWidth: 10,
+        boxHeight: 10,
+        padding: 14,
+        color: '#334155',
+        font: { size: 11.5, weight: '600' }
+      }
+    };
+    options.plugins.tooltip.callbacks = {
+      label: (ctx) => `${ctx.dataset.label}: ${formatInt(ctx.parsed.y)}`
+    };
+    state.charts.compare = new Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: topRows.map((r) => r.label),
+        datasets: [
+          {
+            label: `Anterior (${labelA})`,
+            data: topRows.map((r) => r.actA),
+            backgroundColor: '#94a3b8',
+            borderRadius: 5,
+            maxBarThickness: 34
+          },
+          {
+            label: `Actual (${labelB})`,
+            data: topRows.map((r) => r.actB),
+            backgroundColor: info.color,
+            borderRadius: 5,
+            maxBarThickness: 34
+          }
+        ]
+      },
+      options: options
+    });
+  }
+
+  function renderCompareAlerts() {
+    const panel = $('compareAlertsPanel');
+    const grid = $('compareAlertsGrid');
+    if (!panel || !grid) return;
+    const a = state.compare.a;
+    const b = state.compare.b;
+    if (!a || !b) { panel.classList.add('hidden'); return; }
+    const collect = (ds) => {
+      const map = new Map();
+      for (const d of compareActive(ds)) {
+        for (const alert of getDealerAlerts(d)) {
+          map.set(`${d.id}|${alert.type}`, { id: d.id, n: d.n, type: alert.type, label: alert.label, detail: alert.detail });
+        }
+      }
+      return map;
+    };
+    const mapA = collect(a);
+    const mapB = collect(b);
+    const nuevos = [];
+    const resueltos = [];
+    mapB.forEach((v, k) => { if (!mapA.has(k)) nuevos.push(v); });
+    mapA.forEach((v, k) => { if (!mapB.has(k)) resueltos.push(v); });
+    const col = (title, items) => {
+      const shown = items.slice(0, 40);
+      const more = items.length > shown.length ? `<li class="muted">+${formatInt(items.length - shown.length)} avisos más</li>` : '';
+      const lis = shown.map((x) => `<li><strong>${escapeHtml(x.n)}</strong> · ${escapeHtml(x.label)}: ${escapeHtml(x.detail)}</li>`).join('');
+      return `<div class="compare-alert-col">
+        <h4><b>${formatInt(items.length)}</b> ${escapeHtml(title)}</h4>
+        <ul>${lis || '<li class="muted">Sin avisos</li>'}${more}</ul>
+      </div>`;
+    };
+    grid.innerHTML = col('Avisos nuevos en el CDM actual', nuevos) + col('Avisos resueltos respecto al anterior', resueltos);
+    panel.classList.remove('hidden');
+  }
+
+  function renderCompareBackoffice() {
+    const panel = $('compareBackofficePanel');
+    const body = $('compareBackofficeBody');
+    if (!panel || !body) return;
+    const a = state.compare.a;
+    const b = state.compare.b;
+    if (!a || !b || !a.backoffice || !b.backoffice) {
+      panel.classList.add('hidden');
+      body.innerHTML = '';
+      return;
+    }
+    const statsFor = (ds) => backofficeStats(ds.backoffice.orders.filter((o) => o.isValid));
+    const sa = statsFor(a);
+    const sb = statsFor(b);
+    const metrics = [
+      ['Pedidos válidos', sa.total, sb.total, 'int'],
+      ['Validados', sa.validated, sb.validated, 'int'],
+      ['Instalados', sa.finished, sb.finished, 'int'],
+      ['Pendientes de instalación', sa.pending, sb.pending, 'int'],
+      ['Fallidos', sa.failed, sb.failed, 'int'],
+      ['Tiempo medio validación (días)', sa.avgDays, sb.avgDays, 'days']
+    ];
+    body.innerHTML = metrics.map((m) => {
+      const va = m[1], vb = m[2], kind = m[3];
+      const delta = isNum(va) && isNum(vb) ? vb - va : null;
+      const fmt = (v) => kind === 'days' ? formatDays(v) : (v == null ? '—' : formatInt(v));
+      const deltaTxt = delta == null ? '—' : (kind === 'days'
+        ? (delta > 0 ? '+' : '') + formatGoal(delta) + ' días'
+        : formatSignedInt(delta));
+      const cls = delta != null && delta !== 0 ? (delta > 0 ? 'var-pos' : 'var-neg') : '';
+      return `<tr>
+        <td>${escapeHtml(m[0])}</td>
+        <td class="num">${fmt(va)}</td>
+        <td class="num">${fmt(vb)}</td>
+        <td class="num ${cls}">${deltaTxt}</td>
+      </tr>`;
+    }).join('');
+    panel.classList.remove('hidden');
+  }
+
+  function renderCompare() {
+    updateCompareFileCards();
+    const a = state.compare.a;
+    const b = state.compare.b;
+    const hasBoth = !!(a && b);
+    $('compareEmpty').classList.toggle('hidden', hasBoth);
+    $('compareContent').classList.toggle('hidden', !hasBoth);
+    if (!hasBoth) {
+      if (state.charts.compare) { try { state.charts.compare.destroy(); } catch (e) {} state.charts.compare = null; }
+      const msg = (!a && !b)
+        ? 'Carga el CDM anterior y el CDM actual para ver la comparativa. Ambos archivos se leen solo en este equipo y no se suben a ningún sitio.'
+        : (!a ? 'Falta cargar el CDM anterior.' : 'Falta cargar el CDM actual.') + ' Ambos archivos se leen solo en este equipo y no se suben a ningún sitio.';
+      $('compareEmpty').textContent = msg;
+      return;
+    }
+
+    const pk = state.compare.product;
+    const dimKey = state.compare.dim;
+    const dim = DIMENSIONS[dimKey] || DIMENSIONS.subzona;
+    const info = PRODUCTS[pk];
+    const labelA = a.period || a.fileName || 'Anterior';
+    const labelB = b.period || b.fileName || 'Actual';
+    $('compareProductTabs').innerHTML = tabsHtml(pk);
+    if ($('compareDimSelect')) $('compareDimSelect').value = dimKey;
+
+    const activeA = compareActive(a);
+    const activeB = compareActive(b);
+    const actA = activeA.reduce((t, d) => t + compareAct(d, pk), 0);
+    const actB = activeB.reduce((t, d) => t + compareAct(d, pk), 0);
+    const delta = actB - actA;
+    const varPct = actA > 0 ? delta / actA : null;
+    const idsA = new Set(activeA.map((d) => String(d.id)));
+    const idsB = new Set(activeB.map((d) => String(d.id)));
+    let nuevos = 0;
+    let salidas = 0;
+    idsB.forEach((id) => { if (!idsA.has(id)) nuevos++; });
+    idsA.forEach((id) => { if (!idsB.has(id)) salidas++; });
+    const deltaClass = delta > 0 ? 'var-pos' : delta < 0 ? 'var-neg' : '';
+    $('compareKpis').innerHTML = `
+      <div class="stat-chip"><span>ACT anterior · ${escapeHtml(labelA)}</span><strong>${formatInt(actA)}</strong><small>${formatInt(activeA.length)} dealers activos</small></div>
+      <div class="stat-chip"><span>ACT actual · ${escapeHtml(labelB)}</span><strong>${formatInt(actB)}</strong><small>${formatInt(activeB.length)} dealers activos</small></div>
+      <div class="stat-chip"><span>Diferencia</span><strong class="${deltaClass}">${formatSignedInt(delta)}</strong><small>${escapeHtml(info.label)}</small></div>
+      <div class="stat-chip"><span>Variación</span><strong class="${deltaClass}">${formatSignedPct(varPct)}</strong><small>${escapeHtml(info.label)}</small></div>
+      <div class="stat-chip"><span>Dealers activos</span><strong>${formatInt(activeA.length)} → ${formatInt(activeB.length)}</strong><small>${formatSignedInt(activeB.length - activeA.length)} dealers</small></div>
+      <div class="stat-chip"><span>Altas / salidas</span><strong>+${formatInt(nuevos)} / -${formatInt(salidas)}</strong><small>Dealers activos nuevos / que salen</small></div>`;
+
+    // Chart + group table
+    const groupRows = buildCompareGroupRows(dimKey, pk);
+    $('compareChartTitle').textContent = `Comparativa por ${dim.label.toLowerCase()} · ${info.label}`;
+    $('compareChartSub').textContent = `${labelA} vs ${labelB} · ACT de distribuidores activos`;
+    $('compareGroupTitle').textContent = `Comparativa por ${dim.label.toLowerCase()} · ${info.label}`;
+    renderCompareChart(groupRows, pk, dim, labelA, labelB);
+    const sortedGroups = sortCompareRows(groupRows, state.compare.groupSort, {
+      label: (g) => String(g.label).toLowerCase(),
+      dealersA: (g) => g.dealersA,
+      dealersB: (g) => g.dealersB,
+      actA: (g) => g.actA,
+      actB: (g) => g.actB,
+      delta: (g) => g.delta,
+      var: (g) => g['var']
+    });
+    const groupBody = $('compareGroupBody');
+    if (!sortedGroups.length) {
+      groupBody.innerHTML = '<tr><td colspan="7" class="rank-empty">No hay datos para comparar.</td></tr>';
+    } else {
+      groupBody.innerHTML = sortedGroups.map((g) => {
+        const cls = g.delta > 0 ? 'var-pos' : g.delta < 0 ? 'var-neg' : '';
+        return `<tr>
+          <td class="cell-name">${escapeHtml(g.label)}</td>
+          <td class="num">${formatInt(g.dealersA)}</td>
+          <td class="num">${formatInt(g.dealersB)}</td>
+          <td class="num">${formatInt(g.actA)}</td>
+          <td class="num">${formatInt(g.actB)}</td>
+          <td class="num ${cls}">${formatSignedInt(g.delta)}</td>
+          <td class="num ${cls}">${formatSignedPct(g.var)}</td>
+        </tr>`;
+      }).join('');
+    }
+    document.querySelectorAll('#compareGroupTable thead th[data-cmpg-sort]').forEach((th) => {
+      th.classList.remove('sort-asc', 'sort-desc');
+      if (th.getAttribute('data-cmpg-sort') === state.compare.groupSort.key) {
+        th.classList.add(state.compare.groupSort.dir === 1 ? 'sort-asc' : 'sort-desc');
+      }
+    });
+
+    // Dealer comparison
+    const allDealerRows = buildCompareDealerRows(pk);
+    const f = state.compare.filters;
+    const q = norm(f.q);
+    const filtered = allDealerRows.filter((r) => {
+      if (f.subzona && r.subzona !== f.subzona) return false;
+      if (f.huella && r.huella !== f.huella) return false;
+      if (q && !norm(`${r.id} ${r.n} ${r.subzona} ${r.municipio}`).includes(q)) return false;
+      if (f.change === 'suben' && !(r.delta > 0)) return false;
+      if (f.change === 'bajan' && !(r.delta < 0)) return false;
+      if (f.change === 'nuevos' && r.statusKey !== 'nuevo') return false;
+      if (f.change === 'salidas' && !['salida', 'perdido'].includes(r.statusKey)) return false;
+      return true;
+    });
+    const sortedDealers = sortCompareRows(filtered, state.compare.dealerSort, {
+      id: (r) => Number(r.id) || 0,
+      n: (r) => norm(r.n),
+      subzona: (r) => norm(r.subzona),
+      municipio: (r) => norm(r.municipio),
+      prev: (r) => r.prev,
+      curr: (r) => r.curr,
+      delta: (r) => r.delta,
+      var: (r) => r['var'],
+      status: (r) => r.statusLabel
+    });
+    $('compareDealerTitle').textContent = `Comparativa por dealer · ${info.label}`;
+    $('compareDealerCount').textContent = `Mostrando ${formatInt(sortedDealers.length)} de ${formatInt(allDealerRows.length)} dealers comparables · ${labelA} → ${labelB}`;
+    const dealerBody = $('compareDealerBody');
+    if (!sortedDealers.length) {
+      dealerBody.innerHTML = '<tr><td colspan="9" class="rank-empty">No hay dealers que coincidan con los filtros.</td></tr>';
+    } else {
+      dealerBody.innerHTML = sortedDealers.map((r) => {
+        const cls = r.delta > 0 ? 'var-pos' : r.delta < 0 ? 'var-neg' : '';
+        return `<tr>
+          <td class="cell-id">${escapeHtml(r.id)}</td>
+          <td class="cell-name" title="${escapeHtml(r.n)}">${escapeHtml(r.n)}</td>
+          <td>${escapeHtml(displayDimValue(r.subzona))}</td>
+          <td>${escapeHtml(displayDimValue(r.municipio))}</td>
+          <td class="num">${formatInt(r.prev)}</td>
+          <td class="num">${formatInt(r.curr)}</td>
+          <td class="num ${cls}">${formatSignedInt(r.delta)}</td>
+          <td class="num ${cls}">${formatSignedPct(r.var)}</td>
+          <td class="num"><span class="pill ${r.statusClass}">${escapeHtml(r.statusLabel)}</span></td>
+        </tr>`;
+      }).join('');
+    }
+    document.querySelectorAll('#compareDealerTable thead th[data-cmpd-sort]').forEach((th) => {
+      th.classList.remove('sort-asc', 'sort-desc');
+      if (th.getAttribute('data-cmpd-sort') === state.compare.dealerSort.key) {
+        th.classList.add(state.compare.dealerSort.dir === 1 ? 'sort-asc' : 'sort-desc');
+      }
+    });
+
+    renderCompareAlerts();
+    renderCompareBackoffice();
+  }
+
+  function exportCompareCsv() {
+    const a = state.compare.a;
+    const b = state.compare.b;
+    if (!a || !b) {
+      showNotice('Carga los dos CDM para exportar la comparativa.', 'error');
+      return;
+    }
+    const pk = state.compare.product;
+    const labelA = a.period || a.fileName;
+    const labelB = b.period || b.fileName;
+    const all = buildCompareDealerRows(pk);
+    const f = state.compare.filters;
+    const q = norm(f.q);
+    const filtered = all.filter((r) => {
+      if (f.subzona && r.subzona !== f.subzona) return false;
+      if (f.huella && r.huella !== f.huella) return false;
+      if (q && !norm(`${r.id} ${r.n} ${r.subzona} ${r.municipio}`).includes(q)) return false;
+      if (f.change === 'suben' && !(r.delta > 0)) return false;
+      if (f.change === 'bajan' && !(r.delta < 0)) return false;
+      if (f.change === 'nuevos' && r.statusKey !== 'nuevo') return false;
+      if (f.change === 'salidas' && !['salida', 'perdido'].includes(r.statusKey)) return false;
+      return true;
+    });
+    const sorted = sortCompareRows(filtered, state.compare.dealerSort, {
+      id: (r) => Number(r.id) || 0,
+      n: (r) => norm(r.n),
+      subzona: (r) => norm(r.subzona),
+      municipio: (r) => norm(r.municipio),
+      prev: (r) => r.prev,
+      curr: (r) => r.curr,
+      delta: (r) => r.delta,
+      var: (r) => r['var'],
+      status: (r) => r.statusLabel
+    });
+    const rows = [[
+      'ID', 'Distribuidor', 'Subzona', 'Municipio', 'ACT anterior (' + labelA + ')',
+      'ACT actual (' + labelB + ')', 'Diferencia', 'Var %', 'Estado'
+    ]];
+    sorted.forEach((r) => rows.push([
+      r.id, r.n, displayDimValue(r.subzona), displayDimValue(r.municipio),
+      r.prev, r.curr, r.delta, csvPct(r['var']), r.statusLabel
+    ]));
+    downloadCsv(`CDM_Comparativa_${pk}_${fileStamp()}.csv`, rows);
+    showNotice(`Exportados ${formatInt(sorted.length)} dealers de la comparativa`, 'ok');
+  }
+
   // ---------- Cartera (tabla) ----------
   function filteredSortedDealers() {
     const f = state.filters;
@@ -2222,6 +2805,7 @@
     $('navRankings').addEventListener('click', () => openView('rankings'));
     $('navAlertas').addEventListener('click', () => openView('alertas'));
     $('navBackoffice').addEventListener('click', () => openView('backoffice'));
+    $('navCompare').addEventListener('click', () => openView('compare'));
     $('backToDealers').addEventListener('click', backFromDealer);
 
     const printDealerBtn = $('printDealerBtn');
@@ -2382,13 +2966,93 @@
       });
     }
 
+    // Comparar CDMs
+    [['compareFileA', 'a'], ['compareFileB', 'b']].forEach((pair) => {
+      const input = $(pair[0]);
+      if (!input) return;
+      input.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) loadCompareFile(pair[1], f);
+        e.target.value = '';
+      });
+    });
+    const compareProductTabs = $('compareProductTabs');
+    if (compareProductTabs) {
+      compareProductTabs.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-product]');
+        if (!b) return;
+        state.compare.product = b.getAttribute('data-product');
+        renderCompare();
+      });
+    }
+    const compareDim = $('compareDimSelect');
+    if (compareDim) {
+      compareDim.addEventListener('change', (e) => {
+        state.compare.dim = e.target.value;
+        state.compare.groupSort = { key: 'actB', dir: -1 };
+        renderCompare();
+      });
+    }
+    const compareGroupTable = $('compareGroupTable');
+    if (compareGroupTable) {
+      compareGroupTable.addEventListener('click', (e) => {
+        const th = e.target.closest('thead th[data-cmpg-sort]');
+        if (!th) return;
+        const key = th.getAttribute('data-cmpg-sort');
+        if (state.compare.groupSort.key === key) state.compare.groupSort.dir *= -1;
+        else {
+          state.compare.groupSort.key = key;
+          state.compare.groupSort.dir = key === 'label' ? 1 : -1;
+        }
+        renderCompare();
+      });
+    }
+    const compareDealerTable = $('compareDealerTable');
+    if (compareDealerTable) {
+      compareDealerTable.addEventListener('click', (e) => {
+        const th = e.target.closest('thead th[data-cmpd-sort]');
+        if (!th) return;
+        const key = th.getAttribute('data-cmpd-sort');
+        if (state.compare.dealerSort.key === key) state.compare.dealerSort.dir *= -1;
+        else {
+          state.compare.dealerSort.key = key;
+          state.compare.dealerSort.dir = ['id', 'n', 'subzona', 'municipio', 'status'].includes(key) ? 1 : -1;
+        }
+        renderCompare();
+      });
+    }
+    const compareSearch = $('compareSearch');
+    if (compareSearch) {
+      compareSearch.addEventListener('input', (e) => {
+        state.compare.filters.q = e.target.value;
+        renderCompare();
+      });
+    }
+    const compareFilterMap = { compareSubzona: 'subzona', compareHuella: 'huella', compareChange: 'change' };
+    Object.keys(compareFilterMap).forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener('change', (e) => {
+        state.compare.filters[compareFilterMap[id]] = e.target.value;
+        renderCompare();
+      });
+    });
+    const compareClear = $('compareClear');
+    if (compareClear) {
+      compareClear.addEventListener('click', () => {
+        resetCompareControls();
+        renderCompare();
+      });
+    }
+
     // Exportaciones
     const exportMap = {
       exportDealersBtn: exportDealersCsv,
       exportEvoBtn: exportEvoCsv,
       exportRankingsBtn: exportRankingsCsv,
       exportAlertsBtn: exportAlertsCsv,
-      exportBoBtn: exportBackofficeCsv
+      exportBoBtn: exportBackofficeCsv,
+      exportCompareBtn: exportCompareCsv
     };
     Object.keys(exportMap).forEach((id) => {
       const el = $(id);

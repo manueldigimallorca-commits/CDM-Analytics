@@ -1,5 +1,18 @@
 # Changelog · CDM Analytics
 
+## v0.4.0 — 2026-12-20
+
+Entrega 4: comparativa entre dos CDM cerrados.
+
+- **Comparar CDMs**: nueva sección para cargar dos CDM cerrados/definitivos (anterior y actual) de forma local e independiente.
+- **KPIs por producto**: ACT anterior/actual, diferencia, variación %, dealers activos y altas/salidas.
+- **Gráfica de barras y tabla comparativa por grupo** (subzona, municipio, huella, categoría Fibra/Prepago).
+- **Tabla comparativa por dealer** con filtros, ordenación, estados de cambio y búsqueda.
+- **Avisos entre CDM**: nuevos y resueltos.
+- **Backoffice entre CDM**: comparativa de pedidos e instalaciones.
+- Exportación CSV de la comparativa de dealers.
+- **Periodo del CDM**: se detecta por el mes del nombre del archivo (con ajuste de año), corrigiendo el desfase en CDM cerrados descargados al mes siguiente.
+
 ## v0.3.0 — 2026-12-20
 
 Entrega 3: Backoffice, exportaciones e informes.

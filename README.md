@@ -19,7 +19,7 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 
 ---
 
-## Qué incluye (Entrega 3 · v0.3.0)
+## Qué incluye (Entrega 4 · v0.4.0)
 
 ### Portada
 - Periodo del CDM (fecha de modificación del Excel), comercial, coordinador, nº de activos y fecha de importación.
@@ -55,6 +55,16 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 ### Exportaciones e informes
 - **Exportar CSV** en Cartera, Evolutivos, Rankings, Alertas y Backoffice, respetando los filtros activos.
 - **Imprimir / PDF** en la Portada y en la Ficha del dealer (estilos de impresión sin menús ni botones).
+
+### Comparar CDMs
+- Sección independiente para cargar **dos CDM cerrados/definitivos** (anterior y actual) y compararlos sin subir archivos.
+- **KPIs comparativos por producto**: ACT anterior, ACT actual, diferencia, variación %, dealers activos y altas/salidas de dealers activos.
+- **Gráfica de barras y tabla por grupo** (subzona, municipio, huella, categoría Fibra o categoría Prepago) con dealers y ventas de cada CDM.
+- **Tabla por dealer** con ACT anterior/actual, diferencia, variación %, estado (Nuevo, Sube, Baja, Igual, Cae a 0, Sale) y filtros por búsqueda, subzona, huella y tipo de cambio; columnas ordenables.
+- **Avisos entre CDM**: avisos nuevos en el CDM actual y avisos resueltos respecto al anterior.
+- **Backoffice entre CDM**: comparativa de pedidos válidos, validados, instalados, pendientes, fallidos y tiempo medio de validación.
+- Exportación CSV de la comparativa de dealers.
+- El periodo del CDM se detecta por el nombre del archivo (mes + año), de modo que un CDM cerrado descargado al mes siguiente muestra su mes correcto.
 
 ### Cartera (explorador de dealers)
 - Tabla de todos los distribuidores con filtros por **subzona**, **municipio**, **huella** y **estado** (Activos / Inactivos / Todos), buscador libre y ordenación por cualquier columna.
@@ -122,6 +132,7 @@ No hay dependencias externas ni CDN: todo se carga desde la propia carpeta.
 
 - **Entrega 2 (v0.2.x):** evolutivos agregados por subzona/municipio/huella/categoría, rankings y comparativas, alertas globales. ✅
 - **Entrega 3 (v0.3.0):** Backoffice (pedidos e instalaciones), exportaciones CSV e informes imprimibles. ✅
+- **Entrega 4 (v0.4.0):** comparativa entre dos CDM cerrados (ventas, dealers, grupos, avisos y Backoffice). ✅
 
 ## Actualización
 

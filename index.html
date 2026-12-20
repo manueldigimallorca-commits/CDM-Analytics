@@ -24,6 +24,7 @@
         <button type="button" class="nav-btn" id="navRankings" data-view="rankings" disabled>Rankings</button>
         <button type="button" class="nav-btn" id="navAlertas" data-view="alertas" disabled><span>Alertas</span><span id="navAlertCount" class="nav-badge hidden"></span></button>
         <button type="button" class="nav-btn" id="navBackoffice" data-view="backoffice" disabled>Backoffice</button>
+        <button type="button" class="nav-btn" id="navCompare" data-view="compare">Comparar CDMs</button>
       </nav>
       <div class="sidebar-foot">
         <div id="periodBadge" class="period-badge hidden">—</div>
@@ -296,6 +297,153 @@
               </thead>
               <tbody id="boTableBody"></tbody>
             </table>
+          </div>
+        </section>
+
+        <section id="compareView" class="view hidden">
+          <div class="analysis-header">
+            <div>
+              <h1>Comparar CDMs</h1>
+              <p class="compare-note">Compara dos CDM <strong>cerrados o definitivos</strong>. No uses el CDM del mes en curso: elige meses ya finalizados.</p>
+            </div>
+            <div class="analysis-controls">
+              <label class="control-field">
+                <span>Agrupar por</span>
+                <select id="compareDimSelect" aria-label="Agrupar por">
+                  <option value="subzona">Subzona</option>
+                  <option value="municipio">Municipio</option>
+                  <option value="huella">Huella</option>
+                  <option value="catFib">Categoría Fibra</option>
+                  <option value="catPrep">Categoría Prepago</option>
+                </select>
+              </label>
+              <div class="product-tabs" id="compareProductTabs"></div>
+              <button type="button" id="exportCompareBtn" class="btn ghost">Exportar CSV</button>
+            </div>
+          </div>
+
+          <div class="compare-files">
+            <div class="compare-file-card" id="compareCardA">
+              <div class="cf-tag">CDM anterior</div>
+              <div class="cf-name" id="compareNameA">Sin cargar</div>
+              <div class="cf-meta" id="compareMetaA">Selecciona un CDM cerrado.</div>
+              <label for="compareFileA" class="btn ghost btn-sm">Elegir CDM anterior</label>
+            </div>
+            <div class="compare-file-card" id="compareCardB">
+              <div class="cf-tag">CDM actual</div>
+              <div class="cf-name" id="compareNameB">Sin cargar</div>
+              <div class="cf-meta" id="compareMetaB">Selecciona un CDM cerrado.</div>
+              <label for="compareFileB" class="btn ghost btn-sm">Elegir CDM actual</label>
+            </div>
+            <input type="file" id="compareFileA" accept=".xlsx,.xls" hidden>
+            <input type="file" id="compareFileB" accept=".xlsx,.xls" hidden>
+          </div>
+
+          <div id="compareEmpty" class="compare-empty">
+            Carga el CDM anterior y el CDM actual para ver la comparativa. Ambos archivos se leen solo en este equipo y no se suben a ningún sitio.
+          </div>
+
+          <div id="compareContent" class="hidden">
+            <div id="compareKpis" class="summary-stats compare-kpis"></div>
+            <div class="panel chart-panel first-panel">
+              <div class="panel-head">
+                <div>
+                  <h3 id="compareChartTitle">Comparativa por grupo</h3>
+                  <p class="panel-sub" id="compareChartSub"></p>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="compareChart"></canvas>
+                <div id="compareChartEmpty" class="chart-empty hidden">Sin datos para comparar.</div>
+              </div>
+            </div>
+            <div class="panel table-panel">
+              <div class="panel-head">
+                <div>
+                  <h3 id="compareGroupTitle">Comparativa por grupo</h3>
+                  <p class="panel-sub">Ventas actuales de distribuidores activos en cada CDM. Clic en una columna para ordenar.</p>
+                </div>
+              </div>
+              <div class="table-wrap table-wrap-auto">
+                <table id="compareGroupTable" class="data-table">
+                  <thead>
+                    <tr>
+                      <th data-cmpg-sort="label">Grupo</th>
+                      <th data-cmpg-sort="dealersA" class="num">Dealers ant.</th>
+                      <th data-cmpg-sort="dealersB" class="num">Dealers act.</th>
+                      <th data-cmpg-sort="actA" class="num">ACT ant.</th>
+                      <th data-cmpg-sort="actB" class="num">ACT act.</th>
+                      <th data-cmpg-sort="delta" class="num">Diferencia</th>
+                      <th data-cmpg-sort="var" class="num">Var. %</th>
+                    </tr>
+                  </thead>
+                  <tbody id="compareGroupBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="panel table-panel">
+              <div class="panel-head">
+                <div>
+                  <h3 id="compareDealerTitle">Comparativa por dealer</h3>
+                  <p class="panel-sub">Distribuidores activos en alguno de los dos CDM, ordenados por diferencia.</p>
+                </div>
+              </div>
+              <div class="filters-bar compare-filters">
+                <input type="search" id="compareSearch" placeholder="Buscar dealer, ID, subzona, municipio…" aria-label="Buscar dealer en comparativa">
+                <select id="compareSubzona" aria-label="Subzona"><option value="">Todas las subzonas</option></select>
+                <select id="compareHuella" aria-label="Huella"><option value="">Todas las huellas</option></select>
+                <select id="compareChange" aria-label="Cambio">
+                  <option value="">Todos los cambios</option>
+                  <option value="suben">Solo suben</option>
+                  <option value="bajan">Solo bajan</option>
+                  <option value="nuevos">Nuevos</option>
+                  <option value="salidas">Salidas / caen a 0</option>
+                </select>
+                <button type="button" id="compareClear" class="btn ghost">Limpiar</button>
+              </div>
+              <div id="compareDealerCount" class="list-count"></div>
+              <div class="table-wrap">
+                <table id="compareDealerTable" class="data-table">
+                  <thead>
+                    <tr>
+                      <th data-cmpd-sort="id">ID</th>
+                      <th data-cmpd-sort="n">Distribuidor</th>
+                      <th data-cmpd-sort="subzona">Subzona</th>
+                      <th data-cmpd-sort="municipio">Municipio</th>
+                      <th data-cmpd-sort="prev" class="num">ACT anterior</th>
+                      <th data-cmpd-sort="curr" class="num">ACT actual</th>
+                      <th data-cmpd-sort="delta" class="num">Diferencia</th>
+                      <th data-cmpd-sort="var" class="num">Var. %</th>
+                      <th data-cmpd-sort="status" class="num">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody id="compareDealerBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="panel table-panel hidden" id="compareAlertsPanel">
+              <div class="panel-head">
+                <div>
+                  <h3>Avisos entre los dos CDM</h3>
+                  <p class="panel-sub">Avisos nuevos en el CDM actual y avisos resueltos respecto al CDM anterior.</p>
+                </div>
+              </div>
+              <div id="compareAlertsGrid" class="compare-alerts-grid"></div>
+            </div>
+            <div class="panel table-panel hidden" id="compareBackofficePanel">
+              <div class="panel-head">
+                <div>
+                  <h3>Backoffice entre los dos CDM</h3>
+                  <p class="panel-sub">Resumen de pedidos e instalaciones según la hoja Backoffice de cada CDM.</p>
+                </div>
+              </div>
+              <div class="table-wrap table-wrap-auto">
+                <table id="compareBackofficeTable" class="data-table">
+                  <thead><tr><th>Métrica</th><th class="num">CDM anterior</th><th class="num">CDM actual</th><th class="num">Diferencia</th></tr></thead>
+                  <tbody id="compareBackofficeBody"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </section>
 
