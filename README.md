@@ -19,7 +19,7 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 
 ---
 
-## Qué incluye (Entrega 2 · v0.2.1)
+## Qué incluye (Entrega 2 · v0.2.2)
 
 ### Portada
 - Periodo del CDM (fecha de modificación del Excel), comercial, coordinador, nº de activos y fecha de importación.
@@ -36,7 +36,7 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 - **Tabla comparativa por grupo** ordenable: dealers, ACT, proyección, objetivo, % objetivo, M-1, M-3, LY, variaciones vs M-1/LY, cuota sobre la cartera activa y fila total.
 
 ### Rankings y comparativas
-- Top 10 y Fondo 10 de distribuidores activos por producto y métrica: **ventas ACT**, **crecimiento vs M-1**, **crecimiento vs LY** y **cumplimiento de objetivo**.
+- Top 10 y Dealers a vigilar de distribuidores activos por producto y métrica: **ventas ACT**, **crecimiento vs M-1**, **crecimiento vs LY** y **cumplimiento de objetivo**.
 - Barras proporcionales, comparación con la media/cartera y resumen de indicadores (dealers con dato, total, media, en positivo/negativo, ≥100 %, <60 %).
 - Clic en cualquier dealer para abrir su ficha y volver al ranking.
 

@@ -1,5 +1,9 @@
 # Changelog · CDM Analytics
 
+## v0.2.2 — 2026-12-20
+
+- **Rankings**: renombrado el bloque «Fondo 10» a «Dealers a vigilar» y actualizado el texto de la vista.
+
 ## v0.2.1 — 2026-12-19
 
 - **Histórico completado hasta el último mes cerrado**: si `Base General` no incluye las columnas `*.YYMM` de los meses recientes (por ejemplo, un CDM de diciembre con histórico hasta agosto), se completan por dealer con `M-3`, `M-2` y `M-1`. La serie se detiene en el último mes finalizado y no añade el ACT del mes en curso.

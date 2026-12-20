@@ -1291,7 +1291,7 @@
     $('rankingTabs').innerHTML = tabsHtml(pk);
     const metricSelect = $('rankingMetric');
     if (metricSelect) metricSelect.value = metric;
-    $('rankingSubtitle').textContent = `Mejores y peores distribuidores activos de ${info.label} según ${metricInfo.label.toLowerCase()}${state.period ? ' · CDM ' + state.period : ''}`;
+    $('rankingSubtitle').textContent = `Top 10 y dealers a vigilar de ${info.label} según ${metricInfo.label.toLowerCase()}${state.period ? ' · CDM ' + state.period : ''}`;
 
     const rows = buildRankingRows(pk, metric);
     renderRankingSummary(rows, pk, metric);
