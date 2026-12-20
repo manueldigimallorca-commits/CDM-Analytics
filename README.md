@@ -1,5 +1,7 @@
 # CDM Analytics
 
+👉 **[Abrir la app CDM Analytics](https://manueldigimallorca-commits.github.io/CDM-Analytics/)**
+
 Visor de escritorio para exprimir el **CDM** (Excel de cartera de distribuidores). Se abre directamente en **Google Chrome** (o Edge) sin instalación, sin servidor y sin conexión a Internet: son solo archivos HTML, CSS y JavaScript.
 
 > Los datos del CDM se leen y analizan **solo en el equipo**. El Excel no se sube a ningún servidor ni se guarda en el repositorio.
@@ -9,7 +11,7 @@ Visor de escritorio para exprimir el **CDM** (Excel de cartera de distribuidores
 ## Cómo abrirla
 
 ### Desde cualquier equipo con Chrome (GitHub Pages)
-- URL: **https://manueldigimallorca-commits.github.io/CDM-Analytics/**
+- URL de la app: **https://manueldigimallorca-commits.github.io/CDM-Analytics/** (no confundir con `github.com/...`, que es el repositorio de código)
 - QR para compartir: ![QR CDM Analytics](qr-cdm-analytics.png)
 - Abre el enlace (o escanea el QR), pulsa **Abrir CDM** y selecciona tu Excel local.
 
