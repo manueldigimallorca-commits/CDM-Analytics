@@ -326,6 +326,63 @@
     return null;
   }
 
+  function monthDateFromKeyOffset(key, offset) {
+    if (!key || key.length !== 4) return null;
+    const yy = parseInt(key.slice(0, 2), 10);
+    const mm = parseInt(key.slice(2, 4), 10);
+    if (!Number.isFinite(yy) || !Number.isFinite(mm) || mm < 1 || mm > 12) return null;
+    const d = new Date(2000 + yy, mm - 1 + offset, 1);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function inferPeriodDateFromWorkbook(workbook) {
+    if (!workbook || typeof XLSX === 'undefined') return null;
+    const histRe = /^(?:fibra|pospago|posp|prepago|prep|digi tv)\.(\d{4})$/;
+    // 1) Hoja Evolutivo: su último mes equivale al mes cerrado anterior (M-1); el CDM es el siguiente.
+    const evName = findSheetName(workbook, 'evolutivo');
+    if (evName && workbook.Sheets[evName]) {
+      try {
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[evName], { header: 1, defval: '', blankrows: false });
+        let maxKey = '';
+        const limit = Math.min(rows.length, 20);
+        for (let r = 0; r < limit; r++) {
+          const row = rows[r] || [];
+          for (const cell of row) {
+            const m = histRe.exec(norm(cell));
+            if (m && m[1] > maxKey) maxKey = m[1];
+          }
+        }
+        if (maxKey) {
+          const d = monthDateFromKeyOffset(maxKey, 1);
+          if (d) return d;
+        }
+      } catch (e) { /* seguir con otros métodos */ }
+    }
+    // 2) Base General: el histórico *.YYMM termina 4 meses antes del mes del CDM.
+    const sheetInfo = pickDealerSheet(workbook);
+    if (sheetInfo && sheetInfo.sheet) {
+      try {
+        const ws = sheetInfo.sheet;
+        if (ws['!ref']) {
+          const range = XLSX.utils.decode_range(ws['!ref']);
+          range.s.r = 0;
+          range.e.r = 0;
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', range: range });
+          let maxKey = '';
+          ((rows && rows[0]) || []).forEach((h) => {
+            const m = histRe.exec(norm(h));
+            if (m && m[1] > maxKey) maxKey = m[1];
+          });
+          if (maxKey) {
+            const d = monthDateFromKeyOffset(maxKey, 4);
+            if (d) return d;
+          }
+        }
+      } catch (e) { /* seguir con otros métodos */ }
+    }
+    return null;
+  }
+
   function getWorkbookDate(workbook, file) {
     let date = null;
     const props = workbook && workbook.Props;
@@ -337,6 +394,8 @@
       const parsed = new Date(file.lastModified);
       if (!isNaN(parsed.getTime())) date = parsed;
     }
+    const inferred = inferPeriodDateFromWorkbook(workbook);
+    if (inferred) return inferred;
     const nameMonth = monthIndexFromFileName(file && file.name);
     if (date && nameMonth != null) {
       let year = date.getFullYear();

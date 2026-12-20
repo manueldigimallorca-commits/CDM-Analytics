@@ -19,7 +19,7 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 
 ---
 
-## Qué incluye (Entrega 4 · v0.4.2)
+## Qué incluye (Entrega 4 · v0.4.3)
 
 ### Portada
 - Periodo del CDM (fecha de modificación del Excel), comercial, coordinador, nº de activos y fecha de importación.
@@ -64,7 +64,7 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 - **Avisos entre CDM**: avisos nuevos en el CDM actual y avisos resueltos respecto al anterior.
 - **Backoffice entre CDM**: comparativa de pedidos válidos, validados, instalados, pendientes, fallidos y tiempo medio de validación.
 - Exportación CSV de la comparativa de dealers.
-- El periodo del CDM se detecta por el nombre del archivo (mes + año), de modo que un CDM cerrado descargado al mes siguiente muestra su mes correcto.
+- El periodo del CDM se detecta primero por el contenido del Excel (hoja `Evolutivo` o histórico de `Base General`) y, como respaldo, por el mes del nombre del archivo y la fecha de modificación. Así funciona también con CDM de otros compañeros aunque el archivo se haya renombrado.
 
 ### Cartera (explorador de dealers)
 - Tabla de todos los distribuidores con filtros por **subzona**, **municipio**, **huella** y **estado** (Activos / Inactivos / Todos), buscador libre y ordenación por cualquier columna.

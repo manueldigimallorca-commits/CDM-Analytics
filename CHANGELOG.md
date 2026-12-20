@@ -1,5 +1,10 @@
 # Changelog · CDM Analytics
 
+## v0.4.3 — 2026-12-20
+
+- **Periodo del CDM**: se infiere del contenido del propio Excel (último mes de la hoja `Evolutivo` o del histórico `*.YYMM` de `Base General`) antes de usar el nombre del archivo o la fecha de modificación. Un CDM de otro compañero renombrado sin mes sigue mostrando el periodo correcto.
+- Probado con `CDM Nov` renombrado como `CDM Manuel.xlsx`: detecta **Nov 2026** y 22 meses de histórico hasta Oct 26.
+
 ## v0.4.2 — 2026-12-20
 
 - **Backoffice**: al filtrar por `Cancelled` con «Pedidos válidos» se activa automáticamente «Todos» para mostrar resultados; al volver a válidos se limpia el filtro de estado incompatible.
