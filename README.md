@@ -8,6 +8,12 @@ Visor de escritorio para exprimir el **CDM** (Excel de cartera de distribuidores
 
 ## Cómo abrirla
 
+### Desde cualquier equipo con Chrome (GitHub Pages)
+- URL: **https://manueldigimallorca-commits.github.io/CDM-Analytics/**
+- QR para compartir: ![QR CDM Analytics](qr-cdm-analytics.png)
+- Abre el enlace (o escanea el QR), pulsa **Abrir CDM** y selecciona tu Excel local.
+
+### En local, sin conexión
 1. Abre `index.html` con doble clic (se abrirá en Chrome; si no, clic derecho → Abrir con → Google Chrome).
 2. Pulsa **Abrir CDM** (o arrastra el Excel a la ventana).
 3. Selecciona el archivo `.xlsx` del CDM.
@@ -19,7 +25,7 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 
 ---
 
-## Qué incluye (Entrega 4 · v0.4.3)
+## Qué incluye (Entrega 4 · v0.4.4)
 
 ### Portada
 - Periodo del CDM (fecha de modificación del Excel), comercial, coordinador, nº de activos y fecha de importación.
@@ -109,6 +115,8 @@ CDM-Analytics/
 │       └── xlsx-LICENSE.txt
 ├── icons/
 ├── datos/                        (solo local, ignorado por git)
+├── qr-cdm-analytics.png          QR con la URL pública de la app
+├── .nojekyll                     Para servir el HTML estático en GitHub Pages
 ├── .opencode/
 ├── README.md
 ├── CHANGELOG.md
@@ -121,10 +129,11 @@ No hay dependencias externas ni CDN: todo se carga desde la propia carpeta.
 
 ## Privacidad y seguridad
 
-- El Excel se lee en el navegador con la API `File` + SheetJS; no hay peticiones de red.
+- El Excel se lee en el navegador con la API `File` + SheetJS; el archivo del CDM no se envía a ningún servidor.
 - No se guarda nada en servidores; no hay cuentas ni sincronización.
 - Los archivos de `datos/` y cualquier `*.xlsx`, `*.xls`, `*.csv` están en `.gitignore`: **nunca se suben al repositorio**.
-- Repositorio privado en GitHub: `manueldigimallorca-commits/CDM-Analytics`.
+- Repositorio público en GitHub: `https://github.com/manueldigimallorca-commits/CDM-Analytics` (sin datos reales).
+- App publicada con GitHub Pages: `https://manueldigimallorca-commits.github.io/CDM-Analytics/`.
 
 ---
 

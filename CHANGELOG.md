@@ -1,5 +1,12 @@
 # Changelog · CDM Analytics
 
+## v0.4.4 — 2026-12-20
+
+- **Acceso desde cualquier equipo**: repositorio publicado como público y app disponible en GitHub Pages: https://manueldigimallorca-commits.github.io/CDM-Analytics/
+- **QR de acceso** (`qr-cdm-analytics.png`) para compartir con los compañeros.
+- Añadido `.nojekyll` para servir el HTML/CSS/JS estático directamente en GitHub Pages.
+- El Excel del CDM se sigue leyendo únicamente en el navegador del usuario.
+
 ## v0.4.3 — 2026-12-20
 
 - **Periodo del CDM**: se infiere del contenido del propio Excel (último mes de la hoja `Evolutivo` o del histórico `*.YYMM` de `Base General`) antes de usar el nombre del archivo o la fecha de modificación. Un CDM de otro compañero renombrado sin mes sigue mostrando el periodo correcto.
