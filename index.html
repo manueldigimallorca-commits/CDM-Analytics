@@ -324,23 +324,23 @@
 
           <div class="compare-files">
             <div class="compare-file-card" id="compareCardA">
-              <div class="cf-tag">CDM anterior</div>
+              <div class="cf-tag">CDM 1 · más antiguo</div>
               <div class="cf-name" id="compareNameA">Sin cargar</div>
               <div class="cf-meta" id="compareMetaA">Selecciona un CDM cerrado.</div>
-              <label for="compareFileA" class="btn ghost btn-sm">Elegir CDM anterior</label>
+              <label for="compareFileA" class="btn ghost btn-sm">Elegir CDM 1</label>
             </div>
             <div class="compare-file-card" id="compareCardB">
-              <div class="cf-tag">CDM actual</div>
+              <div class="cf-tag">CDM 2 · más reciente</div>
               <div class="cf-name" id="compareNameB">Sin cargar</div>
               <div class="cf-meta" id="compareMetaB">Selecciona un CDM cerrado.</div>
-              <label for="compareFileB" class="btn ghost btn-sm">Elegir CDM actual</label>
+              <label for="compareFileB" class="btn ghost btn-sm">Elegir CDM 2</label>
             </div>
             <input type="file" id="compareFileA" accept=".xlsx,.xls" hidden>
             <input type="file" id="compareFileB" accept=".xlsx,.xls" hidden>
           </div>
 
           <div id="compareEmpty" class="compare-empty">
-            Carga el CDM anterior y el CDM actual para ver la comparativa. Ambos archivos se leen solo en este equipo y no se suben a ningún sitio.
+            Carga el CDM 1 (más antiguo) y el CDM 2 (más reciente) para ver la comparativa. Ambos archivos se leen solo en este equipo y no se suben a ningún sitio.
           </div>
 
           <div id="compareContent" class="hidden">
@@ -369,10 +369,10 @@
                   <thead>
                     <tr>
                       <th data-cmpg-sort="label">Grupo</th>
-                      <th data-cmpg-sort="dealersA" class="num">Dealers ant.</th>
-                      <th data-cmpg-sort="dealersB" class="num">Dealers act.</th>
-                      <th data-cmpg-sort="actA" class="num">ACT ant.</th>
-                      <th data-cmpg-sort="actB" class="num">ACT act.</th>
+                      <th data-cmpg-sort="dealersA" class="num">Dealers CDM 1</th>
+                      <th data-cmpg-sort="dealersB" class="num">Dealers CDM 2</th>
+                      <th data-cmpg-sort="actA" class="num">ACT CDM 1</th>
+                      <th data-cmpg-sort="actB" class="num">ACT CDM 2</th>
                       <th data-cmpg-sort="delta" class="num">Diferencia</th>
                       <th data-cmpg-sort="var" class="num">Var. %</th>
                     </tr>
@@ -410,8 +410,8 @@
                       <th data-cmpd-sort="n">Distribuidor</th>
                       <th data-cmpd-sort="subzona">Subzona</th>
                       <th data-cmpd-sort="municipio">Municipio</th>
-                      <th data-cmpd-sort="prev" class="num">ACT anterior</th>
-                      <th data-cmpd-sort="curr" class="num">ACT actual</th>
+                      <th data-cmpd-sort="prev" class="num">ACT CDM 1</th>
+                      <th data-cmpd-sort="curr" class="num">ACT CDM 2</th>
                       <th data-cmpd-sort="delta" class="num">Diferencia</th>
                       <th data-cmpd-sort="var" class="num">Var. %</th>
                       <th data-cmpd-sort="status" class="num">Estado</th>
@@ -425,7 +425,7 @@
               <div class="panel-head">
                 <div>
                   <h3>Avisos entre los dos CDM</h3>
-                  <p class="panel-sub">Avisos nuevos en el CDM actual y avisos resueltos respecto al CDM anterior.</p>
+                  <p class="panel-sub">Avisos nuevos en el CDM 2 y avisos resueltos respecto al CDM 1.</p>
                 </div>
               </div>
               <div id="compareAlertsGrid" class="compare-alerts-grid"></div>
@@ -439,7 +439,7 @@
               </div>
               <div class="table-wrap table-wrap-auto">
                 <table id="compareBackofficeTable" class="data-table">
-                  <thead><tr><th>Métrica</th><th class="num">CDM anterior</th><th class="num">CDM actual</th><th class="num">Diferencia</th></tr></thead>
+                  <thead><tr><th>Métrica</th><th class="num">CDM 1</th><th class="num">CDM 2</th><th class="num">Diferencia</th></tr></thead>
                   <tbody id="compareBackofficeBody"></tbody>
                 </table>
               </div>

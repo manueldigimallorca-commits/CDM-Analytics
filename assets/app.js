@@ -2188,7 +2188,7 @@
       populateCompareFilters();
       resetCompareControls();
       renderCompare();
-      showNotice(`CDM ${slot === 'a' ? 'anterior' : 'actual'} cargado: ${dataset.period || dataset.fileName}`, 'ok');
+      showNotice(`CDM ${slot === 'a' ? '1' : '2'} cargado: ${dataset.period || dataset.fileName}`, 'ok');
     } catch (err) {
       console.error(err);
       showNotice('No se pudo leer el CDM: ' + (err && err.message ? err.message : 'archivo no válido'), 'error');
@@ -2340,14 +2340,14 @@
         labels: topRows.map((r) => r.label),
         datasets: [
           {
-            label: `Anterior (${labelA})`,
+            label: `CDM 1 (${labelA})`,
             data: topRows.map((r) => r.actA),
             backgroundColor: '#94a3b8',
             borderRadius: 5,
             maxBarThickness: 34
           },
           {
-            label: `Actual (${labelB})`,
+            label: `CDM 2 (${labelB})`,
             data: topRows.map((r) => r.actB),
             backgroundColor: info.color,
             borderRadius: 5,
@@ -2390,7 +2390,7 @@
         <ul>${lis || '<li class="muted">Sin avisos</li>'}${more}</ul>
       </div>`;
     };
-    grid.innerHTML = col('Avisos nuevos en el CDM actual', nuevos) + col('Avisos resueltos respecto al anterior', resueltos);
+    grid.innerHTML = col('Avisos nuevos en el CDM 2', nuevos) + col('Avisos resueltos respecto al CDM 1', resueltos);
     panel.classList.remove('hidden');
   }
 
@@ -2444,8 +2444,8 @@
     if (!hasBoth) {
       if (state.charts.compare) { try { state.charts.compare.destroy(); } catch (e) {} state.charts.compare = null; }
       const msg = (!a && !b)
-        ? 'Carga el CDM anterior y el CDM actual para ver la comparativa. Ambos archivos se leen solo en este equipo y no se suben a ningún sitio.'
-        : (!a ? 'Falta cargar el CDM anterior.' : 'Falta cargar el CDM actual.') + ' Ambos archivos se leen solo en este equipo y no se suben a ningún sitio.';
+        ? 'Carga el CDM 1 (más antiguo) y el CDM 2 (más reciente) para ver la comparativa. Ambos archivos se leen solo en este equipo y no se suben a ningún sitio.'
+        : (!a ? 'Falta cargar el CDM 1 (más antiguo).' : 'Falta cargar el CDM 2 (más reciente).') + ' Ambos archivos se leen solo en este equipo y no se suben a ningún sitio.';
       $('compareEmpty').textContent = msg;
       return;
     }
@@ -2473,8 +2473,8 @@
     idsA.forEach((id) => { if (!idsB.has(id)) salidas++; });
     const deltaClass = delta > 0 ? 'var-pos' : delta < 0 ? 'var-neg' : '';
     $('compareKpis').innerHTML = `
-      <div class="stat-chip"><span>ACT anterior · ${escapeHtml(labelA)}</span><strong>${formatInt(actA)}</strong><small>${formatInt(activeA.length)} dealers activos</small></div>
-      <div class="stat-chip"><span>ACT actual · ${escapeHtml(labelB)}</span><strong>${formatInt(actB)}</strong><small>${formatInt(activeB.length)} dealers activos</small></div>
+      <div class="stat-chip"><span>ACT CDM 1 · ${escapeHtml(labelA)}</span><strong>${formatInt(actA)}</strong><small>${formatInt(activeA.length)} dealers activos</small></div>
+      <div class="stat-chip"><span>ACT CDM 2 · ${escapeHtml(labelB)}</span><strong>${formatInt(actB)}</strong><small>${formatInt(activeB.length)} dealers activos</small></div>
       <div class="stat-chip"><span>Diferencia</span><strong class="${deltaClass}">${formatSignedInt(delta)}</strong><small>${escapeHtml(info.label)}</small></div>
       <div class="stat-chip"><span>Variación</span><strong class="${deltaClass}">${formatSignedPct(varPct)}</strong><small>${escapeHtml(info.label)}</small></div>
       <div class="stat-chip"><span>Dealers activos</span><strong>${formatInt(activeA.length)} → ${formatInt(activeB.length)}</strong><small>${formatSignedInt(activeB.length - activeA.length)} dealers</small></div>
@@ -2611,8 +2611,8 @@
       status: (r) => r.statusLabel
     });
     const rows = [[
-      'ID', 'Distribuidor', 'Subzona', 'Municipio', 'ACT anterior (' + labelA + ')',
-      'ACT actual (' + labelB + ')', 'Diferencia', 'Var %', 'Estado'
+      'ID', 'Distribuidor', 'Subzona', 'Municipio', 'ACT CDM 1 (' + labelA + ')',
+      'ACT CDM 2 (' + labelB + ')', 'Diferencia', 'Var %', 'Estado'
     ]];
     sorted.forEach((r) => rows.push([
       r.id, r.n, displayDimValue(r.subzona), displayDimValue(r.municipio),

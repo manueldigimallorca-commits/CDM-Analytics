@@ -19,7 +19,7 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 
 ---
 
-## Qué incluye (Entrega 4 · v0.4.0)
+## Qué incluye (Entrega 4 · v0.4.1)
 
 ### Portada
 - Periodo del CDM (fecha de modificación del Excel), comercial, coordinador, nº de activos y fecha de importación.
@@ -57,8 +57,8 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 - **Imprimir / PDF** en la Portada y en la Ficha del dealer (estilos de impresión sin menús ni botones).
 
 ### Comparar CDMs
-- Sección independiente para cargar **dos CDM cerrados/definitivos** (anterior y actual) y compararlos sin subir archivos.
-- **KPIs comparativos por producto**: ACT anterior, ACT actual, diferencia, variación %, dealers activos y altas/salidas de dealers activos.
+- Sección independiente para cargar **dos CDM cerrados/definitivos** (**CDM 1 · más antiguo** y **CDM 2 · más reciente**) y compararlos sin subir archivos.
+- **KPIs comparativos por producto**: ACT CDM 1, ACT CDM 2, diferencia, variación %, dealers activos y altas/salidas de dealers activos.
 - **Gráfica de barras y tabla por grupo** (subzona, municipio, huella, categoría Fibra o categoría Prepago) con dealers y ventas de cada CDM.
 - **Tabla por dealer** con ACT anterior/actual, diferencia, variación %, estado (Nuevo, Sube, Baja, Igual, Cae a 0, Sale) y filtros por búsqueda, subzona, huella y tipo de cambio; columnas ordenables.
 - **Avisos entre CDM**: avisos nuevos en el CDM actual y avisos resueltos respecto al anterior.

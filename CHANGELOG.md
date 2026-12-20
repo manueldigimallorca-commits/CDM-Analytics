@@ -1,5 +1,9 @@
 # Changelog · CDM Analytics
 
+## v0.4.1 — 2026-12-20
+
+- **Comparar CDMs**: terminología actualizada a **CDM 1 · más antiguo** y **CDM 2 · más reciente** en tarjetas, botones, KPIs, gráfica, tablas, avisos, Backoffice y exportación CSV, evitando referencias a un «CDM actual».
+
 ## v0.4.0 — 2026-12-20
 
 Entrega 4: comparativa entre dos CDM cerrados.
