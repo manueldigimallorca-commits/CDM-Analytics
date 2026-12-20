@@ -180,6 +180,8 @@ body.dragging .empty-card { border-color: var(--blue); background: #eff6ff; }
 .stat-chip { background: var(--paper); border: 1px solid var(--line); border-radius: 11px; padding: 11px 14px; min-width: 0; }
 .stat-chip span { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat-chip strong { display: block; font-size: 19px; font-weight: 750; color: var(--navy); letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.stat-chip strong.var-pos { color: var(--green); }
+.stat-chip strong.var-neg { color: var(--red); }
 
 /* ---------- Panels & charts ---------- */
 .panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }

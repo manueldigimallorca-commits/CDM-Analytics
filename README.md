@@ -19,7 +19,7 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 
 ---
 
-## Qué incluye (Entrega 4 · v0.4.1)
+## Qué incluye (Entrega 4 · v0.4.2)
 
 ### Portada
 - Periodo del CDM (fecha de modificación del Excel), comercial, coordinador, nº de activos y fecha de importación.

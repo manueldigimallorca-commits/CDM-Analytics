@@ -1,5 +1,12 @@
 # Changelog · CDM Analytics
 
+## v0.4.2 — 2026-12-20
+
+- **Backoffice**: al filtrar por `Cancelled` con «Pedidos válidos» se activa automáticamente «Todos» para mostrar resultados; al volver a válidos se limpia el filtro de estado incompatible.
+- **Rankings**: mensaje específico cuando se consulta crecimiento vs LY en TV (el CDM no incluye dato LY de TV).
+- **Comparar CDMs**: corregido el color de las diferencias positivas/negativas en los KPIs.
+- Revisión final de IDs del DOM, navegación, filtros y consola sin errores.
+
 ## v0.4.1 — 2026-12-20
 
 - **Comparar CDMs**: terminología actualizada a **CDM 1 · más antiguo** y **CDM 2 · más reciente** en tarjetas, botones, KPIs, gráfica, tablas, avisos, Backoffice y exportación CSV, evitando referencias a un «CDM actual».

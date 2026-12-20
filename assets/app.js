@@ -1548,7 +1548,9 @@
     if (grid) grid.classList.toggle('single', hideBottom);
 
     if (!rows.length) {
-      $('rankingTopSub').textContent = 'Sin datos para esta combinación de producto y métrica.';
+      $('rankingTopSub').textContent = (metric === 'growthLy' && pk === 'tv')
+        ? 'El CDM no incluye datos LY para TV.'
+        : 'Sin datos para esta combinación de producto y métrica.';
       $('rankingBottomSub').textContent = '';
       topEl.innerHTML = renderRankList([], metric, maxAbs);
       bottomEl.innerHTML = '';
@@ -2932,7 +2934,18 @@
       const el = $(id);
       if (!el) return;
       el.addEventListener('change', (e) => {
-        state.boFilters[boFilterMap[id]] = e.target.value;
+        const key = boFilterMap[id];
+        state.boFilters[key] = e.target.value;
+        if (key === 'orderStatus' && norm(e.target.value) === 'cancelled' && state.boFilters.validity === 'valid') {
+          state.boFilters.validity = 'all';
+          const validitySelect = $('boValidity');
+          if (validitySelect) validitySelect.value = 'all';
+        }
+        if (key === 'validity' && e.target.value === 'valid' && norm(state.boFilters.orderStatus) === 'cancelled') {
+          state.boFilters.orderStatus = '';
+          const statusSelect = $('boOrderStatus');
+          if (statusSelect) statusSelect.value = '';
+        }
         renderBackoffice();
       });
     });
