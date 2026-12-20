@@ -42,7 +42,9 @@
     comercial: '',
     coordinador: '',
     dealers: [],
+    dealerById: new Map(),
     portada: null,
+    backoffice: null,
     monthKeys: [],
     monthLabels: [],
     currentView: 'empty',
@@ -52,6 +54,8 @@
     dealerProduct: 'fib',
     filters: { q: '', subzona: '', municipio: '', huella: '', status: 'Activ' },
     sort: { key: 'id', dir: 1 },
+    boFilters: { q: '', validity: 'valid', product: '', orderStatus: '', installStatus: '', subzona: '', from: '', to: '' },
+    boSort: { key: 'insertDate', dir: -1 },
     analysis: {
       dim: 'subzona',
       product: 'fib',
@@ -99,6 +103,12 @@
     if (typeof ratio !== 'number' || !Number.isFinite(ratio)) return '—';
     const pct = ratio * 100;
     return (pct > 0 ? '+' : '') + pct.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
+  }
+
+  function formatDays(v) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
+    const unit = Math.abs(v - 1) < 0.005 ? ' día' : ' días';
+    return formatGoal(v) + unit;
   }
 
   function formatFecha(v) {
@@ -375,6 +385,133 @@
     return hasAny ? result : null;
   }
 
+  // ---------- Backoffice ----------
+  function parseBackofficeSheet(ws, sheetName) {
+    if (!ws) return null;
+    let matrix;
+    try { matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: true }); }
+    catch (e) { return null; }
+    if (!matrix || matrix.length < 2) return null;
+    const headers = (matrix[0] || []).map((h) => norm(h));
+    const find = (names) => {
+      for (const name of names) {
+        const i = headers.indexOf(norm(name));
+        if (i !== -1) return i;
+      }
+      return -1;
+    };
+    const idx = {
+      coord: find(['coordinador']),
+      comercial: find(['comercial db5', 'comercial']),
+      orderId: find(['order id', 'id pedido', 'pedido']),
+      orderStatus: find(['order status', 'estado pedido', 'estado']),
+      dealerId: find(['dealer id', 'id dealer', 'id distribuidor']),
+      dealerName: find(['dealer name', 'nombre distribuidor', 'distribuidor']),
+      insertDate: find(['insert date', 'fecha alta', 'fecha pedido']),
+      validationDate: find(['validation date', 'fecha validacion', 'fecha validación']),
+      packageTemplate: find(['package template', 'paquete', 'plantilla']),
+      coverageAddress: find(['coverage address', 'direccion', 'dirección']),
+      installStatus: find(['installation status', 'estado instalacion', 'estado instalación']),
+      postal: find(['codigo postal', 'código postal', 'cp']),
+      noDuplicado: find(['no duplicado']),
+      noCancelado: find(['no cancelado']),
+      validado: find(['validado']),
+      product: find(['tipo producto', 'producto'])
+    };
+    if (idx.orderId === -1 && idx.dealerId === -1) return null;
+
+    const cellStr = (row, i) => {
+      if (i === -1 || i == null || row[i] == null) return '';
+      return String(row[i]).trim();
+    };
+    const cellFlag = (row, i) => {
+      if (i === -1 || i == null || row[i] == null || String(row[i]).trim() === '') return null;
+      const s = String(row[i]).trim().toLowerCase();
+      if (['0', 'no', 'false'].includes(s)) return false;
+      if (['1', 'si', 'sí', 'yes', 'true'].includes(s)) return true;
+      const n = Number(s.replace(',', '.'));
+      return Number.isFinite(n) ? n !== 0 : null;
+    };
+    const parseDate = (v) => {
+      if (v == null || v === '') return null;
+      if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
+      if (typeof v === 'number' && v >= 30000 && v <= 70000) {
+        return new Date(Math.round((v - 25569) * 86400000));
+      }
+      const s = String(v).trim();
+      if (!s) return null;
+      const n = Number(s.replace(',', '.'));
+      if (Number.isFinite(n) && n >= 30000 && n <= 70000) {
+        return new Date(Math.round((n - 25569) * 86400000));
+      }
+      let m = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(s);
+      if (m) return new Date(Date.UTC(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10)));
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? null : d;
+    };
+    const isoDate = (d) => {
+      if (!d) return '';
+      return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+    };
+    const dayLabel = (d) => {
+      if (!d) return '';
+      return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCFullYear()).slice(-2)}`;
+    };
+
+    const orders = [];
+    for (let r = 1; r < matrix.length; r++) {
+      const row = matrix[r];
+      if (!row || !row.some((v) => v !== '' && v != null)) continue;
+      const orderId = cellStr(row, idx.orderId);
+      const dealerId = cellStr(row, idx.dealerId);
+      if (!orderId && !dealerId) continue;
+      const insert = parseDate(idx.insertDate !== -1 ? row[idx.insertDate] : null);
+      const validation = parseDate(idx.validationDate !== -1 ? row[idx.validationDate] : null);
+      const noDup = cellFlag(row, idx.noDuplicado);
+      const noCanc = cellFlag(row, idx.noCancelado);
+      const validado = cellFlag(row, idx.validado);
+      const orderStatus = cellStr(row, idx.orderStatus) || 'Sin estado';
+      const installStatus = cellStr(row, idx.installStatus);
+      const isDuplicate = noDup === false;
+      const isCancelled = /cancel/i.test(orderStatus) || noCanc === false;
+      const isValid = !isDuplicate && !isCancelled;
+      let daysToValidation = null;
+      if (insert && validation) {
+        daysToValidation = Math.max(0, Math.round((validation.getTime() - insert.getTime()) / 86400000));
+      }
+      orders.push({
+        coord: cellStr(row, idx.coord),
+        comercial: cellStr(row, idx.comercial),
+        orderId: orderId || ('#' + r),
+        orderStatus: orderStatus,
+        dealerId: dealerId,
+        dealerName: cellStr(row, idx.dealerName) || ('Dealer ' + (dealerId || 's/d')),
+        product: (cellStr(row, idx.product) || 's/d').toUpperCase(),
+        packageTemplate: cellStr(row, idx.packageTemplate),
+        coverageAddress: cellStr(row, idx.coverageAddress),
+        postal: cellStr(row, idx.postal),
+        installStatus: installStatus,
+        insertDate: insert,
+        validationDate: validation,
+        insertIso: isoDate(insert),
+        validationIso: isoDate(validation),
+        insertLabel: dayLabel(insert),
+        validationLabel: dayLabel(validation),
+        daysToValidation: daysToValidation,
+        noDuplicado: noDup,
+        noCancelado: noCanc,
+        validado: validado,
+        isDuplicate: isDuplicate,
+        isCancelled: isCancelled,
+        isValid: isValid,
+        subzona: 's/d',
+        municipio: 's/d'
+      });
+    }
+    if (!orders.length) return null;
+    return { orders: orders, sheetName: sheetName || 'Backoffice' };
+  }
+
   // ---------- Base General ----------
   function parseBaseGeneral(workbook, periodDate) {
     const sheetInfo = pickDealerSheet(workbook);
@@ -585,6 +722,8 @@
       if (!base || base.dealers.length === 0) throw new Error('No se han encontrado distribuidores en el Excel.');
       const portadaName = findSheetName(workbook, 'portada');
       const portada = portadaName ? parsePortadaSheet(workbook.Sheets[portadaName]) : null;
+      const boName = findSheetName(workbook, 'backoffice');
+      const backoffice = boName ? parseBackofficeSheet(workbook.Sheets[boName], boName) : null;
 
       state.fileName = file.name;
       state.period = formatPeriodLabel(periodDate);
@@ -592,6 +731,14 @@
       state.comercial = base.comercial || '';
       state.coordinador = base.coordinador || '';
       state.dealers = base.dealers;
+      state.dealerById = new Map(base.dealers.map((d) => [String(d.id), d]));
+      if (backoffice) {
+        backoffice.orders.forEach((o) => {
+          const d = state.dealerById.get(String(o.dealerId));
+          if (d) { o.subzona = d.subzona; o.municipio = d.municipio; }
+        });
+      }
+      state.backoffice = backoffice;
       state.monthKeys = base.monthKeys;
       state.monthLabels = base.monthLabels;
       state.portada = portada;
@@ -601,6 +748,8 @@
       state.dealerProduct = 'fib';
       state.filters = { q: '', subzona: '', municipio: '', huella: '', status: 'Activ' };
       state.sort = { key: 'id', dir: 1 };
+      state.boFilters = { q: '', validity: 'valid', product: '', orderStatus: '', installStatus: '', subzona: '', from: '', to: '' };
+      state.boSort = { key: 'insertDate', dir: -1 };
       state.analysis = {
         dim: 'subzona',
         product: 'fib',
@@ -618,6 +767,13 @@
       ['navDashboard', 'navDealers', 'navEvolutivos', 'navRankings', 'navAlertas'].forEach((id) => {
         if ($(id)) $(id).disabled = false;
       });
+      const navBo = $('navBackoffice');
+      if (navBo) {
+        navBo.disabled = !state.backoffice;
+        navBo.title = state.backoffice ? '' : 'Este CDM no incluye la hoja Backoffice';
+      }
+      populateBackofficeFilters();
+      resetBackofficeControls();
       if ($('evoDimSelect')) $('evoDimSelect').value = 'subzona';
       if ($('rankingMetric')) $('rankingMetric').value = 'act';
       if ($('alertSearch')) $('alertSearch').value = '';
@@ -698,7 +854,8 @@
       dealer: 'dealerView',
       evolutivos: 'evolutivosView',
       rankings: 'rankingsView',
-      alertas: 'alertasView'
+      alertas: 'alertasView',
+      backoffice: 'backofficeView'
     };
     Object.keys(viewEls).forEach((key) => {
       const el = $(viewEls[key]);
@@ -709,12 +866,14 @@
     else if (view === 'evolutivos') activeNav = 'navEvolutivos';
     else if (view === 'rankings') activeNav = 'navRankings';
     else if (view === 'alertas') activeNav = 'navAlertas';
+    else if (view === 'backoffice') activeNav = 'navBackoffice';
     else if (view === 'dealers' || view === 'dealer') {
       if (view === 'dealer' && state.dealerOrigin === 'rankings') activeNav = 'navRankings';
       else if (view === 'dealer' && state.dealerOrigin === 'alertas') activeNav = 'navAlertas';
+      else if (view === 'dealer' && state.dealerOrigin === 'backoffice') activeNav = 'navBackoffice';
       else activeNav = 'navDealers';
     }
-    ['navDashboard', 'navDealers', 'navEvolutivos', 'navRankings', 'navAlertas'].forEach((id) => {
+    ['navDashboard', 'navDealers', 'navEvolutivos', 'navRankings', 'navAlertas', 'navBackoffice'].forEach((id) => {
       const btn = $(id);
       if (btn) btn.classList.toggle('active', id === activeNav);
     });
@@ -723,6 +882,7 @@
     else if (view === 'evolutivos') $('topbarTitle').textContent = 'Evolutivos';
     else if (view === 'rankings') $('topbarTitle').textContent = 'Rankings';
     else if (view === 'alertas') $('topbarTitle').textContent = 'Alertas';
+    else if (view === 'backoffice') $('topbarTitle').textContent = 'Backoffice';
     else if (view === 'dealer') {
       const d = state.dealers.find((x) => x.id === state.activeDealerId);
       $('topbarTitle').textContent = d ? d.n : 'Distribuidor';
@@ -754,6 +914,10 @@
       state.dealerOrigin = 'alertas';
       showView('alertas');
       renderAlertas();
+    } else if (view === 'backoffice') {
+      state.dealerOrigin = 'backoffice';
+      showView('backoffice');
+      renderBackoffice();
     }
     window.scrollTo({ top: 0 });
   }
@@ -780,7 +944,8 @@
       <div>
         <h1>Portada de la cartera</h1>
         <p>${escapeHtml(state.comercial || 'Comercial')}${state.coordinador ? ' · Coordinador: ' + escapeHtml(state.coordinador) : ''} · ${active.length} distribuidores activos${state.period ? ' · CDM ' + escapeHtml(state.period) : ''}${state.fileName ? ' · ' + escapeHtml(state.fileName) : ''}</p>
-      </div>`;
+      </div>
+      <button type="button" class="btn ghost" id="printDashboardBtn">Imprimir / PDF</button>`;
 
     const extraKeys = {
       fib: { ytd: 'fibYtd', cumpYtd: 'fibCumpYtd', vsMa: 'fibVsMa', vsLy: 'fibVsLy' },
@@ -1440,17 +1605,7 @@
     const searchInput = $('alertSearch');
     if (searchInput && searchInput.value !== state.analysis.alertQuery) searchInput.value = state.analysis.alertQuery;
 
-    const filter = state.analysis.alertFilter;
-    const q = norm(state.analysis.alertQuery);
-    const list = data.items.filter((item) => {
-      if (filter !== 'all' && !item.alerts.some((a) => a.type === filter)) return false;
-      if (q) {
-        const d = item.dealer;
-        const hay = norm(`${d.id} ${d.n} ${d.subzona} ${d.municipio} ${d.huella}`);
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    }).sort((a, b) => b.alerts.length - a.alerts.length || a.dealer.n.localeCompare(b.dealer.n, 'es'));
+    const list = filteredAlertItems(data);
 
     $('alertResultCount').textContent = `Mostrando ${formatInt(list.length)} de ${formatInt(data.items.length)} dealers activos con avisos · ${formatInt(active.length)} activos en cartera`;
     const listEl = $('alertList');
@@ -1476,6 +1631,412 @@
       }).join('');
     }
     renderAlertZones(data);
+    renderBackofficeAlerts();
+  }
+
+  function filteredAlertItems(data) {
+    const filter = state.analysis.alertFilter;
+    const q = norm(state.analysis.alertQuery);
+    return data.items.filter((item) => {
+      if (filter !== 'all' && !item.alerts.some((a) => a.type === filter)) return false;
+      if (q) {
+        const d = item.dealer;
+        const hay = norm(`${d.id} ${d.n} ${d.subzona} ${d.municipio} ${d.huella}`);
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort((a, b) => b.alerts.length - a.alerts.length || a.dealer.n.localeCompare(b.dealer.n, 'es'));
+  }
+
+  // ---------- Backoffice ----------
+  function populateBackofficeFilters() {
+    const orders = state.backoffice ? state.backoffice.orders : [];
+    const products = uniqueSorted(orders.map((o) => o.product)).filter((v) => v !== 's/d');
+    fillSelect('boProduct', products, 'Todos los productos');
+    fillSelect('boOrderStatus', uniqueSorted(orders.map((o) => o.orderStatus)), 'Todos los estados');
+    const iSel = $('boInstallStatus');
+    if (iSel) {
+      const values = uniqueSorted(orders.map((o) => o.installStatus));
+      let html = '<option value="">Todas las instalaciones</option>' +
+        values.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+      if (orders.some((o) => !o.installStatus)) html += '<option value="__none__">Sin estado</option>';
+      iSel.innerHTML = html;
+    }
+    fillSelect('boSubzona', uniqueSorted(state.dealers.map((d) => d.subzona)), 'Todas las subzonas');
+  }
+
+  function resetBackofficeControls() {
+    const defaults = {
+      boSearch: '', boValidity: 'valid', boProduct: '', boOrderStatus: '',
+      boInstallStatus: '', boSubzona: '', boDateFrom: '', boDateTo: ''
+    };
+    Object.keys(defaults).forEach((id) => {
+      const el = $(id);
+      if (el) el.value = defaults[id];
+    });
+  }
+
+  function backofficeStats(orders) {
+    const s = { total: orders.length, validated: 0, unvalidated: 0, finished: 0, pending: 0, failed: 0, excluded: 0, avgDays: null };
+    let sumDays = 0;
+    let nDays = 0;
+    for (const o of orders) {
+      if (!o.isValid) s.excluded++;
+      const os = norm(o.orderStatus);
+      const ins = norm(o.installStatus);
+      if (os === 'validated') s.validated++;
+      if (os === 'new' || os === 'incomplete') s.unvalidated++;
+      if (ins.includes('finished')) s.finished++;
+      else if (ins.includes('failed')) s.failed++;
+      else if (ins.includes('pending') || ins === 'scheduled') s.pending++;
+      if (o.daysToValidation != null) { sumDays += o.daysToValidation; nDays++; }
+    }
+    if (nDays) s.avgDays = sumDays / nDays;
+    return s;
+  }
+
+  function orderStatusClass(status) {
+    const n = norm(status);
+    if (n === 'validated') return 'pill-active';
+    if (n === 'cancelled') return 'pill-danger';
+    if (n === 'incomplete') return 'pill-warn';
+    if (n === 'new') return 'pill-info';
+    return 'pill-inactive';
+  }
+
+  function installStatusClass(status) {
+    const n = norm(status);
+    if (!n) return 'pill-inactive';
+    if (n.includes('finished')) return 'pill-active';
+    if (n.includes('failed')) return 'pill-danger';
+    if (n.includes('pending') || n.includes('scheduled')) return 'pill-warn';
+    return 'pill-inactive';
+  }
+
+  function orderFlagsHtml(o) {
+    let html = '';
+    if (o.isDuplicate) html += ' <span class="pill pill-danger">Duplicado</span>';
+    if (o.noCancelado === false && !/cancel/i.test(o.orderStatus)) html += ' <span class="pill pill-danger">Excluido</span>';
+    return html;
+  }
+
+  function filteredSortedOrders() {
+    const all = state.backoffice ? state.backoffice.orders : [];
+    const f = state.boFilters;
+    const q = norm(f.q);
+    const list = all.filter((o) => {
+      if (f.validity === 'valid' && !o.isValid) return false;
+      if (f.product && o.product !== f.product) return false;
+      if (f.orderStatus && o.orderStatus !== f.orderStatus) return false;
+      if (f.installStatus) {
+        if (f.installStatus === '__none__') { if (o.installStatus) return false; }
+        else if (o.installStatus !== f.installStatus) return false;
+      }
+      if (f.subzona && o.subzona !== f.subzona) return false;
+      if (f.from || f.to) {
+        if (!o.insertIso) return false;
+        if (f.from && o.insertIso < f.from) return false;
+        if (f.to && o.insertIso > f.to) return false;
+      }
+      if (q) {
+        const hay = norm(`${o.orderId} ${o.dealerId} ${o.dealerName} ${o.product} ${o.packageTemplate} ${o.coverageAddress} ${o.postal} ${o.subzona} ${o.municipio} ${o.orderStatus} ${o.installStatus}`);
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const dir = state.boSort.dir;
+    const getters = {
+      orderId: (o) => Number(o.orderId) || 0,
+      insertDate: (o) => o.insertIso || '',
+      dealer: (o) => norm(o.dealerName),
+      subzona: (o) => norm(o.subzona),
+      product: (o) => norm(o.product),
+      orderStatus: (o) => norm(o.orderStatus),
+      installStatus: (o) => norm(o.installStatus),
+      validationDate: (o) => o.validationIso || '',
+      days: (o) => (o.daysToValidation == null ? -1 : o.daysToValidation),
+      package: (o) => norm(o.packageTemplate)
+    };
+    const get = getters[state.boSort.key] || getters.insertDate;
+    return list.slice().sort((a, b) => {
+      const va = get(a);
+      const vb = get(b);
+      let cmp;
+      if (typeof va === 'number' && typeof vb === 'number') cmp = va - vb;
+      else cmp = String(va).localeCompare(String(vb), 'es');
+      if (cmp === 0) cmp = String(a.orderId).localeCompare(String(b.orderId), 'es');
+      return cmp * dir;
+    });
+  }
+
+  function renderBackoffice() {
+    if (!state.backoffice) return;
+    const all = state.backoffice.orders;
+    const validCount = all.filter((o) => o.isValid).length;
+    $('backofficeSubtitle').textContent = `Pedidos e instalaciones del CDM${state.period ? ' · CDM ' + state.period : ''} · ${formatInt(all.length)} pedidos en la hoja (${formatInt(validCount)} válidos)`;
+    const list = filteredSortedOrders();
+    const stats = backofficeStats(list);
+    $('boKpis').innerHTML = `
+      <div class="stat-chip"><span>Pedidos</span><strong>${formatInt(stats.total)}</strong><small>de ${formatInt(all.length)} en la hoja</small></div>
+      <div class="stat-chip"><span>Validados</span><strong>${formatInt(stats.validated)}</strong><small>${formatPct(stats.total ? stats.validated / stats.total : null, 0)} · ${formatInt(stats.unvalidated)} sin validar</small></div>
+      <div class="stat-chip"><span>Instalados</span><strong>${formatInt(stats.finished)}</strong><small>${formatPct(stats.total ? stats.finished / stats.total : null, 0)} de los pedidos</small></div>
+      <div class="stat-chip"><span>Pendientes inst.</span><strong>${formatInt(stats.pending)}</strong><small>Scheduled / TE Pending</small></div>
+      <div class="stat-chip"><span>Fallidos</span><strong>${formatInt(stats.failed)}</strong><small>Failed Installation</small></div>
+      <div class="stat-chip"><span>Tiempo medio validación</span><strong>${formatDays(stats.avgDays)}</strong><small>Alta → validación</small></div>`;
+
+    $('boCount').textContent = `Mostrando ${formatInt(list.length)} de ${formatInt(all.length)} pedidos · ${formatInt(validCount)} válidos (sin duplicados ni cancelados)`;
+    const body = $('boTableBody');
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="10" class="rank-empty">No hay pedidos que coincidan con los filtros.</td></tr>';
+    } else {
+      body.innerHTML = list.map((o) => {
+        const dealer = state.dealerById.get(String(o.dealerId));
+        return `<tr data-dealer-id="${escapeHtml(dealer ? dealer.id : o.dealerId)}" class="${o.isValid ? '' : 'excluded-row'}">
+          <td class="cell-id">${escapeHtml(o.orderId)}</td>
+          <td class="num">${escapeHtml(o.insertLabel || '—')}</td>
+          <td class="cell-name" title="${escapeHtml(o.dealerName)}">
+            <div>${escapeHtml(dealer ? dealer.n : o.dealerName)}</div>
+            <div class="cell-sub">ID ${escapeHtml(o.dealerId || '—')}</div>
+          </td>
+          <td>${escapeHtml(displayDimValue(o.subzona))}</td>
+          <td>${escapeHtml(o.product)}</td>
+          <td><span class="pill ${orderStatusClass(o.orderStatus)}">${escapeHtml(o.orderStatus)}</span>${orderFlagsHtml(o)}</td>
+          <td>${o.installStatus ? `<span class="pill ${installStatusClass(o.installStatus)}">${escapeHtml(o.installStatus)}</span>` : '<span class="muted">—</span>'}</td>
+          <td class="num">${escapeHtml(o.validationLabel || '—')}</td>
+          <td class="num">${o.daysToValidation == null ? '—' : formatInt(o.daysToValidation)}</td>
+          <td title="${escapeHtml(o.packageTemplate || '')}">${escapeHtml(o.packageTemplate || '—')}</td>
+        </tr>`;
+      }).join('');
+    }
+    document.querySelectorAll('#boTable thead th[data-bo-sort]').forEach((th) => {
+      th.classList.remove('sort-asc', 'sort-desc');
+      if (th.getAttribute('data-bo-sort') === state.boSort.key) {
+        th.classList.add(state.boSort.dir === 1 ? 'sort-asc' : 'sort-desc');
+      }
+    });
+  }
+
+  function renderDealerBackoffice(d) {
+    const el = $('dealerBackoffice');
+    if (!el) return;
+    if (!state.backoffice) {
+      el.classList.add('hidden');
+      el.innerHTML = '';
+      return;
+    }
+    const all = state.backoffice.orders.filter((o) => String(o.dealerId) === String(d.id));
+    if (!all.length) {
+      el.classList.add('hidden');
+      el.innerHTML = '';
+      return;
+    }
+    const valid = all.filter((o) => o.isValid);
+    const stats = backofficeStats(valid);
+    const sorted = all.slice().sort((a, b) =>
+      String(b.insertIso || '').localeCompare(String(a.insertIso || '')) ||
+      String(b.orderId).localeCompare(String(a.orderId), 'es')
+    );
+    el.innerHTML = `<div class="panel-head">
+        <div>
+          <h3>Backoffice · pedidos</h3>
+          <p class="panel-sub">${formatInt(valid.length)} pedido(s) válido(s)${all.length !== valid.length ? ' · ' + formatInt(all.length - valid.length) + ' excluido(s)' : ''}</p>
+        </div>
+        <div class="bo-mini-stats">
+          <span>Validados <b>${formatInt(stats.validated)}</b></span>
+          <span>Instalados <b>${formatInt(stats.finished)}</b></span>
+          <span>Pendientes <b>${formatInt(stats.pending)}</b></span>
+          <span>Fallidos <b>${formatInt(stats.failed)}</b></span>
+        </div>
+      </div>
+      <div class="table-wrap table-wrap-auto">
+        <table class="data-table bo-dealer-table">
+          <thead><tr>
+            <th>Pedido</th><th>Fecha</th><th>Producto</th><th>Estado pedido</th>
+            <th>Instalación</th><th>Validación</th><th class="num">Días</th><th>Paquete</th>
+          </tr></thead>
+          <tbody>${sorted.map((o) => `<tr class="${o.isValid ? '' : 'excluded-row'}">
+            <td class="cell-id">${escapeHtml(o.orderId)}</td>
+            <td>${escapeHtml(o.insertLabel || '—')}</td>
+            <td>${escapeHtml(o.product)}</td>
+            <td><span class="pill ${orderStatusClass(o.orderStatus)}">${escapeHtml(o.orderStatus)}</span>${orderFlagsHtml(o)}</td>
+            <td>${o.installStatus ? `<span class="pill ${installStatusClass(o.installStatus)}">${escapeHtml(o.installStatus)}</span>` : '<span class="muted">—</span>'}</td>
+            <td>${escapeHtml(o.validationLabel || '—')}</td>
+            <td class="num">${o.daysToValidation == null ? '—' : formatInt(o.daysToValidation)}</td>
+            <td>${escapeHtml(o.packageTemplate || '—')}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+    el.classList.remove('hidden');
+  }
+
+  function renderBackofficeAlerts() {
+    const el = $('alertBackoffice');
+    if (!el) return;
+    if (!state.backoffice) {
+      el.classList.add('hidden');
+      el.innerHTML = '';
+      return;
+    }
+    const valid = state.backoffice.orders.filter((o) => o.isValid);
+    const unvalidated = valid.filter((o) => ['new', 'incomplete'].includes(norm(o.orderStatus)));
+    const pending = valid.filter((o) => {
+      const n = norm(o.installStatus);
+      return n === 'scheduled' || n.includes('pending');
+    });
+    const failed = valid.filter((o) => norm(o.installStatus).includes('failed'));
+    if (!unvalidated.length && !pending.length && !failed.length) {
+      el.classList.add('hidden');
+      el.innerHTML = '';
+      return;
+    }
+    const card = (title, sub, items) => {
+      const links = items.slice(0, 12).map((o) =>
+        `<button type="button" class="bo-order-link" data-dealer-id="${escapeHtml(o.dealerId)}">
+          <b>${escapeHtml(o.orderId)}</b>
+          <span>${escapeHtml(o.dealerName)} · ${escapeHtml(o.insertLabel || '')}</span>
+        </button>`
+      ).join('');
+      const more = items.length > 12 ? `<div class="panel-sub">+${formatInt(items.length - 12)} más</div>` : '';
+      return `<div class="bo-alert-card">
+        <div class="bo-alert-card-head">
+          <span class="bo-alert-count">${formatInt(items.length)}</span>
+          <span class="bo-alert-card-title">${escapeHtml(title)}</span>
+        </div>
+        <p class="bo-alert-card-sub">${escapeHtml(sub)}</p>
+        <div class="bo-order-links">${links || '<span class="muted">Sin pedidos</span>'}${more}</div>
+      </div>`;
+    };
+    el.innerHTML = `<div class="panel-head">
+        <div>
+          <h3>Avisos de Backoffice</h3>
+          <p class="panel-sub">Pedidos válidos que requieren seguimiento</p>
+        </div>
+      </div>
+      <div class="bo-alert-grid">
+        ${card('Pedidos sin validar', 'Estado New o Incomplete', unvalidated)}
+        ${card('Pendientes de instalación', 'Scheduled o TE Pending', pending)}
+        ${card('Instalaciones fallidas', 'Failed Installation', failed)}
+      </div>`;
+    el.classList.remove('hidden');
+  }
+
+  // ---------- Exportaciones CSV ----------
+  function csvEscape(v) {
+    const s = String(v == null ? '' : v);
+    return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function downloadCsv(filename, rows) {
+    const csv = '\uFEFF' + rows.map((r) => r.map(csvEscape).join(';')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function fileStamp() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
+  }
+
+  function csvPct(ratio) {
+    return isNum(ratio) ? (ratio * 100).toFixed(1).replace('.', ',') : '';
+  }
+
+  function csvRaw(v) {
+    return v == null ? '' : v;
+  }
+
+  function exportDealersCsv() {
+    const { list, alertCounts } = filteredSortedDealers();
+    const rows = [['ID', 'Distribuidor', 'CP', 'Subzona', 'Municipio', 'Huella', 'Estado', 'Categoria Fibra', 'Categoria Prepago', 'Fibra', 'Pospago', 'Prepago', 'TV', 'Bonos', 'Avisos']];
+    list.forEach((d) => rows.push([
+      d.id, d.n, d.cp, d.subzona, d.municipio, d.huella, d.status, d.cat_f, d.cat_p,
+      csvRaw(d.fib.act), csvRaw(d.mov.act), csvRaw(d.p.act), csvRaw(d.tv.act),
+      csvRaw(d.bonos), alertCounts.get(d.id) || 0
+    ]));
+    downloadCsv(`CDM_Cartera_${fileStamp()}.csv`, rows);
+    showNotice(`Exportados ${formatInt(list.length)} distribuidores a CSV`, 'ok');
+  }
+
+  function exportEvoCsv() {
+    const dimKey = state.analysis.dim;
+    const dim = DIMENSIONS[dimKey] || DIMENSIONS.subzona;
+    const pk = state.analysis.product;
+    const groups = aggregateGroup(dimKey, pk);
+    const sorted = sortEvoGroups(groups);
+    const rows = [['Grupo', 'Dealers', 'ACT', 'Proyeccion', 'Objetivo', '% Objetivo', 'M-1', 'Var M-1 %', 'M-3', 'LY', 'Var LY %', 'Cuota %']];
+    sorted.forEach((g) => rows.push([
+      g.label, g.dealers,
+      g.hasAct ? g.act : '', g.hasProy ? g.proy : '', g.hasObj ? g.obj : '',
+      csvPct(g.cump), g.hasM1 ? g.m1 : '', csvPct(g.varM1),
+      g.hasM3 ? g.m3 : '', g.hasLy ? g.ly : '', csvPct(g.varLy), csvPct(g.share)
+    ]));
+    const act = sumGroupField(groups, 'act', 'hasAct');
+    const proy = sumGroupField(groups, 'proy', 'hasProy');
+    const obj = sumGroupField(groups, 'obj', 'hasObj');
+    const m1 = sumGroupField(groups, 'm1', 'hasM1');
+    const m3 = sumGroupField(groups, 'm3', 'hasM3');
+    const ly = sumGroupField(groups, 'ly', 'hasLy');
+    const dealers = groups.reduce((t, g) => t + g.dealers, 0);
+    const totalCump = obj.has && obj.total > 0 && proy.has ? proy.total / obj.total : null;
+    const totalVarM1 = m1.has && m1.total > 0 ? (act.total - m1.total) / m1.total : null;
+    const totalVarLy = ly.has && ly.total > 0 ? (act.total - ly.total) / ly.total : null;
+    rows.push([
+      'TOTAL CARTERA', dealers,
+      act.has ? act.total : '', proy.has ? proy.total : '', obj.has ? obj.total : '',
+      csvPct(totalCump), m1.has ? m1.total : '', csvPct(totalVarM1),
+      m3.has ? m3.total : '', ly.has ? ly.total : '', csvPct(totalVarLy), act.has ? '100,0' : ''
+    ]);
+    downloadCsv(`CDM_Evolutivo_${dimKey}_${pk}_${fileStamp()}.csv`, rows);
+    showNotice(`Exportado evolutivo de ${dim.label} · ${PRODUCTS[pk].label}`, 'ok');
+  }
+
+  function exportRankingsCsv() {
+    const pk = state.analysis.rankingProduct;
+    const metric = state.analysis.rankingMetric;
+    const metricInfo = METRICS[metric] || METRICS.act;
+    const rows = buildRankingRows(pk, metric);
+    const out = [['Posicion', 'ID', 'Distribuidor', 'Subzona', 'Municipio', 'Metrica', 'Valor', 'Detalle']];
+    rows.forEach((r, i) => out.push([
+      i + 1, r.dealer.id, r.dealer.n, r.dealer.subzona, r.dealer.municipio,
+      metricInfo.label, metric === 'act' ? r.value : csvPct(r.value), r.sub
+    ]));
+    downloadCsv(`CDM_Ranking_${state.analysis.rankingProduct}_${metric}_${fileStamp()}.csv`, out);
+    showNotice(`Exportados ${formatInt(rows.length)} dealers del ranking`, 'ok');
+  }
+
+  function exportAlertsCsv() {
+    const data = globalAlertData();
+    const list = filteredAlertItems(data);
+    const out = [['ID', 'Distribuidor', 'Subzona', 'Municipio', 'Huella', 'Avisos', 'Detalle']];
+    list.forEach((item) => out.push([
+      item.dealer.id, item.dealer.n, item.dealer.subzona, item.dealer.municipio, item.dealer.huella,
+      item.alerts.map((a) => a.label).join(' | '),
+      item.alerts.map((a) => a.label + ': ' + a.detail).join(' | ')
+    ]));
+    downloadCsv(`CDM_Alertas_${fileStamp()}.csv`, out);
+    showNotice(`Exportados ${formatInt(list.length)} dealers con avisos`, 'ok');
+  }
+
+  function exportBackofficeCsv() {
+    if (!state.backoffice) return;
+    const list = filteredSortedOrders();
+    const out = [['Pedido', 'Fecha alta', 'Validacion', 'Dias hasta validacion', 'Dealer ID', 'Dealer', 'Subzona', 'Municipio', 'Producto', 'Estado pedido', 'Estado instalacion', 'Paquete', 'Direccion', 'CP', 'Valido']];
+    list.forEach((o) => out.push([
+      o.orderId, o.insertLabel, o.validationLabel, csvRaw(o.daysToValidation),
+      o.dealerId, o.dealerName, displayDimValue(o.subzona), displayDimValue(o.municipio),
+      o.product, o.orderStatus, o.installStatus, o.packageTemplate, o.coverageAddress,
+      o.postal, o.isValid ? 'Si' : 'No'
+    ]));
+    downloadCsv(`CDM_Backoffice_${fileStamp()}.csv`, out);
+    showNotice(`Exportados ${formatInt(list.length)} pedidos a CSV`, 'ok');
   }
 
   // ---------- Cartera (tabla) ----------
@@ -1578,7 +2139,8 @@
     const backLabels = {
       dealers: '← Volver a la cartera',
       rankings: '← Volver a rankings',
-      alertas: '← Volver a alertas'
+      alertas: '← Volver a alertas',
+      backoffice: '← Volver a Backoffice'
     };
     const backBtn = $('backToDealers');
     if (backBtn) backBtn.textContent = backLabels[state.dealerOrigin] || backLabels.dealers;
@@ -1612,6 +2174,7 @@
       alertsBox.innerHTML = '';
       alertsBox.classList.add('hidden');
     }
+    renderDealerBackoffice(d);
 
     $('dealerProducts').innerHTML = PRODUCT_ORDER.map((pk) => {
       const p = d[pk] || {};
@@ -1658,7 +2221,17 @@
     $('navEvolutivos').addEventListener('click', () => openView('evolutivos'));
     $('navRankings').addEventListener('click', () => openView('rankings'));
     $('navAlertas').addEventListener('click', () => openView('alertas'));
+    $('navBackoffice').addEventListener('click', () => openView('backoffice'));
     $('backToDealers').addEventListener('click', backFromDealer);
+
+    const printDealerBtn = $('printDealerBtn');
+    if (printDealerBtn) printDealerBtn.addEventListener('click', () => window.print());
+    const dashboardHeader = $('dashboardHeader');
+    if (dashboardHeader) {
+      dashboardHeader.addEventListener('click', (e) => {
+        if (e.target.closest('#printDashboardBtn')) window.print();
+      });
+    }
 
     const dashAlerts = $('dashboardAlerts');
     if (dashAlerts) {
@@ -1751,6 +2324,76 @@
         if (card) openDealer(card.getAttribute('data-dealer-id'), 'alertas');
       });
     }
+    const alertBackoffice = $('alertBackoffice');
+    if (alertBackoffice) {
+      alertBackoffice.addEventListener('click', (e) => {
+        const link = e.target.closest('[data-dealer-id]');
+        if (link) openDealer(link.getAttribute('data-dealer-id'), 'alertas');
+      });
+    }
+
+    // Backoffice
+    const boSearch = $('boSearch');
+    if (boSearch) {
+      boSearch.addEventListener('input', (e) => {
+        state.boFilters.q = e.target.value;
+        renderBackoffice();
+      });
+    }
+    const boFilterMap = {
+      boValidity: 'validity', boProduct: 'product', boOrderStatus: 'orderStatus',
+      boInstallStatus: 'installStatus', boSubzona: 'subzona', boDateFrom: 'from', boDateTo: 'to'
+    };
+    Object.keys(boFilterMap).forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener('change', (e) => {
+        state.boFilters[boFilterMap[id]] = e.target.value;
+        renderBackoffice();
+      });
+    });
+    const boClear = $('boClearFilters');
+    if (boClear) {
+      boClear.addEventListener('click', () => {
+        state.boFilters = { q: '', validity: 'valid', product: '', orderStatus: '', installStatus: '', subzona: '', from: '', to: '' };
+        resetBackofficeControls();
+        renderBackoffice();
+      });
+    }
+    document.querySelectorAll('#boTable thead th[data-bo-sort]').forEach((th) => {
+      th.addEventListener('click', () => {
+        const key = th.getAttribute('data-bo-sort');
+        if (state.boSort.key === key) {
+          state.boSort.dir *= -1;
+        } else {
+          state.boSort.key = key;
+          state.boSort.dir = ['orderId', 'insertDate', 'dealer', 'subzona', 'product', 'package'].includes(key) ? -1 : 1;
+        }
+        renderBackoffice();
+      });
+    });
+    const boTableBody = $('boTableBody');
+    if (boTableBody) {
+      boTableBody.addEventListener('click', (e) => {
+        const tr = e.target.closest('tr[data-dealer-id]');
+        if (!tr) return;
+        const id = tr.getAttribute('data-dealer-id');
+        if (state.dealerById.get(String(id))) openDealer(id, 'backoffice');
+      });
+    }
+
+    // Exportaciones
+    const exportMap = {
+      exportDealersBtn: exportDealersCsv,
+      exportEvoBtn: exportEvoCsv,
+      exportRankingsBtn: exportRankingsCsv,
+      exportAlertsBtn: exportAlertsCsv,
+      exportBoBtn: exportBackofficeCsv
+    };
+    Object.keys(exportMap).forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener('click', exportMap[id]);
+    });
 
     $('dealerSearch').addEventListener('input', (e) => {
       state.filters.q = e.target.value;

@@ -23,6 +23,7 @@
         <button type="button" class="nav-btn" id="navEvolutivos" data-view="evolutivos" disabled>Evolutivos</button>
         <button type="button" class="nav-btn" id="navRankings" data-view="rankings" disabled>Rankings</button>
         <button type="button" class="nav-btn" id="navAlertas" data-view="alertas" disabled><span>Alertas</span><span id="navAlertCount" class="nav-badge hidden"></span></button>
+        <button type="button" class="nav-btn" id="navBackoffice" data-view="backoffice" disabled>Backoffice</button>
       </nav>
       <div class="sidebar-foot">
         <div id="periodBadge" class="period-badge hidden">—</div>
@@ -85,7 +86,10 @@
             </select>
             <button type="button" id="clearFilters" class="btn ghost">Limpiar</button>
           </div>
-          <div id="dealersCount" class="list-count"></div>
+          <div class="list-toolbar">
+            <div id="dealersCount" class="list-count"></div>
+            <button type="button" id="exportDealersBtn" class="btn ghost btn-sm">Exportar CSV</button>
+          </div>
           <div class="table-wrap">
             <table id="dealersTable">
               <thead>
@@ -147,6 +151,7 @@
                 <h3>Resumen y comparativa por grupo</h3>
                 <p class="panel-sub">ACT, proyección, objetivo, M-1, M-3, LY, variaciones y cuota sobre la cartera activa. Clic en una columna para ordenar.</p>
               </div>
+              <button type="button" id="exportEvoBtn" class="btn ghost btn-sm">Exportar CSV</button>
             </div>
             <div class="table-wrap table-wrap-auto">
               <table id="evoTable" class="data-table">
@@ -190,6 +195,7 @@
                 </select>
               </label>
               <div class="product-tabs" id="rankingTabs"></div>
+              <button type="button" id="exportRankingsBtn" class="btn ghost">Exportar CSV</button>
             </div>
           </div>
           <div id="rankingSummary" class="mini-stats"></div>
@@ -221,6 +227,9 @@
               <h1>Alertas globales</h1>
               <p id="alertasSubtitle">Avisos detectados en los distribuidores activos: ventas a cero, objetivo bajo y bonos altos con Prepago bajo.</p>
             </div>
+            <div class="analysis-controls">
+              <button type="button" id="exportAlertsBtn" class="btn ghost">Exportar CSV</button>
+            </div>
           </div>
           <div id="alertKpis" class="alert-kpis"></div>
           <div class="alert-toolbar">
@@ -240,15 +249,67 @@
               <div id="alertZones" class="zone-list"></div>
             </div>
           </div>
+          <div id="alertBackoffice" class="panel bo-alert-panel hidden"></div>
+        </section>
+
+        <section id="backofficeView" class="view hidden">
+          <div class="analysis-header">
+            <div>
+              <h1>Backoffice</h1>
+              <p id="backofficeSubtitle">Pedidos e instalaciones del CDM.</p>
+            </div>
+            <div class="analysis-controls">
+              <button type="button" id="exportBoBtn" class="btn ghost">Exportar CSV</button>
+            </div>
+          </div>
+          <div id="boKpis" class="summary-stats bo-kpis"></div>
+          <div class="filters-bar bo-filters">
+            <input type="search" id="boSearch" placeholder="Buscar pedido, dealer, ID, paquete, dirección…" aria-label="Buscar pedidos">
+            <select id="boValidity" aria-label="Validez">
+              <option value="valid">Pedidos válidos</option>
+              <option value="all">Todos (incl. duplicados/cancelados)</option>
+            </select>
+            <select id="boProduct" aria-label="Producto"><option value="">Todos los productos</option></select>
+            <select id="boOrderStatus" aria-label="Estado del pedido"><option value="">Todos los estados</option></select>
+            <select id="boInstallStatus" aria-label="Estado de instalación"><option value="">Todas las instalaciones</option></select>
+            <select id="boSubzona" aria-label="Subzona"><option value="">Todas las subzonas</option></select>
+            <input type="date" id="boDateFrom" aria-label="Fecha desde" title="Fecha desde">
+            <input type="date" id="boDateTo" aria-label="Fecha hasta" title="Fecha hasta">
+            <button type="button" id="boClearFilters" class="btn ghost">Limpiar</button>
+          </div>
+          <div id="boCount" class="list-count"></div>
+          <div class="table-wrap">
+            <table id="boTable" class="data-table">
+              <thead>
+                <tr>
+                  <th data-bo-sort="orderId">Pedido</th>
+                  <th data-bo-sort="insertDate" class="num">Fecha alta</th>
+                  <th data-bo-sort="dealer">Dealer</th>
+                  <th data-bo-sort="subzona">Subzona</th>
+                  <th data-bo-sort="product">Producto</th>
+                  <th data-bo-sort="orderStatus">Estado pedido</th>
+                  <th data-bo-sort="installStatus">Instalación</th>
+                  <th data-bo-sort="validationDate" class="num">Validación</th>
+                  <th data-bo-sort="days" class="num">Días</th>
+                  <th data-bo-sort="package">Paquete</th>
+                </tr>
+              </thead>
+              <tbody id="boTableBody"></tbody>
+            </table>
+          </div>
         </section>
 
         <section id="dealerView" class="view hidden">
           <div class="detail-top">
             <button type="button" id="backToDealers" class="btn ghost">← Volver a la cartera</button>
-            <span id="detailId" class="detail-id"></span>
+            <div class="detail-actions">
+              <span id="detailId" class="detail-id"></span>
+              <button type="button" id="printDealerBtn" class="btn ghost">Imprimir / PDF</button>
+            </div>
           </div>
           <div id="dealerHeader" class="dealer-header"></div>
           <div id="dealerAlerts" class="dealer-alerts hidden"></div>
+          <div id="dealerBackoffice" class="panel dealer-bo hidden"></div>
           <div id="dealerProducts" class="dealer-product-grid"></div>
           <div class="panel chart-panel">
             <div class="panel-head">

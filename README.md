@@ -19,7 +19,7 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 
 ---
 
-## Qué incluye (Entrega 2 · v0.2.2)
+## Qué incluye (Entrega 3 · v0.3.0)
 
 ### Portada
 - Periodo del CDM (fecha de modificación del Excel), comercial, coordinador, nº de activos y fecha de importación.
@@ -44,6 +44,17 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 - Resumen de los avisos de todos los distribuidores activos: dealers con avisos, **ventas a cero**, **objetivo bajo** y **bonos altos con Prepago bajo**.
 - Filtros por tipo de aviso y buscador por dealer, ID, subzona, municipio o huella.
 - Listado de dealers con detalle de cada aviso, acceso directo a su ficha y desglose de avisos por subzona.
+- **Avisos de Backoffice**: pedidos sin validar, pendientes de instalación e instalaciones fallidas, con acceso directo al dealer.
+
+### Backoffice
+- Lectura local de la hoja `Backoffice` (pedidos e instalaciones). Si el CDM no la incluye, la sección queda desactivada.
+- **KPIs**: pedidos, validados, instalados, pendientes de instalación, fallidos y tiempo medio de validación.
+- **Tabla de pedidos** con filtros por validez (válidos por defecto, excluyendo duplicados y cancelados), producto, estado del pedido, estado de instalación, subzona y rango de fechas; buscador libre y ordenación por columnas.
+- Clic en un pedido para abrir la **Ficha del dealer**, que incluye un bloque con sus pedidos e instalaciones de Backoffice.
+
+### Exportaciones e informes
+- **Exportar CSV** en Cartera, Evolutivos, Rankings, Alertas y Backoffice, respetando los filtros activos.
+- **Imprimir / PDF** en la Portada y en la Ficha del dealer (estilos de impresión sin menús ni botones).
 
 ### Cartera (explorador de dealers)
 - Tabla de todos los distribuidores con filtros por **subzona**, **municipio**, **huella** y **estado** (Activos / Inactivos / Todos), buscador libre y ordenación por cualquier columna.
@@ -67,7 +78,7 @@ No hay que instalar nada, ni ejecutar ningún `.exe`, ni instalar Python/Node. E
 |---|---|
 | `Base General` | Cartera, ventas, objetivos, bonos (`Recuento`) e histórico mensual (`Fibra.2501…2608`, `Pospago/Posp.…`, `Prepago/Prep.…`, `Digi Tv.…`). Si faltan columnas `*.YYMM` de los últimos meses cerrados, se completan con `M-3`, `M-2` y `M-1`; la serie termina en el último mes completo (no incluye el ACT del mes en curso) |
 | `Portada` | Cump, YTD, vs MA/LY, aperturas/cierres y dealers efectivos |
-| `Backoffice` | Pendiente para la Entrega 3 |
+| `Backoffice` | Pedidos e instalaciones: `Order Id`, `Order Status`, `Dealer Id`, `Insert Date`, `Validation Date`, `Installation Status`, `Tipo Producto`, `Package Template` y flags de duplicado/cancelado |
 
 Columnas destacadas de `Base General`: `Status Dealer`, `Acceso a Fibra`, `MUNICIPIO`, `Nombre Subzona`, `Tipo huella.1`, `Categoría Fibra/Prepago 2026`, `Fibra`, `Movil`, `Prepago`, `Digi Tv`, `Proy …`, `Obj …`, `… M-1/M-2/M-3/LY`, `Recuento` (bonos).
 
@@ -109,8 +120,8 @@ No hay dependencias externas ni CDN: todo se carga desde la propia carpeta.
 
 ## Roadmap
 
-- **Entrega 2 (v0.2.0):** evolutivos agregados por subzona/municipio/huella/categoría, rankings y comparativas, alertas globales. ✅
-- **Entrega 3:** Backoffice (pedidos e instalaciones), exportaciones e informes.
+- **Entrega 2 (v0.2.x):** evolutivos agregados por subzona/municipio/huella/categoría, rankings y comparativas, alertas globales. ✅
+- **Entrega 3 (v0.3.0):** Backoffice (pedidos e instalaciones), exportaciones CSV e informes imprimibles. ✅
 
 ## Actualización
 

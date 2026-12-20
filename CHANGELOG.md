@@ -1,5 +1,16 @@
 # Changelog · CDM Analytics
 
+## v0.3.0 — 2026-12-20
+
+Entrega 3: Backoffice, exportaciones e informes.
+
+- **Backoffice**: nueva sección alimentada por la hoja `Backoffice` del CDM, con KPIs (pedidos, validados, instalados, pendientes, fallidos y tiempo medio de validación), tabla filtrable y ordenable, y filtro de pedidos válidos (sin duplicados ni cancelados).
+- **Ficha del dealer**: bloque de pedidos e instalaciones de Backoffice asociados al distribuidor.
+- **Alertas globales**: panel de avisos de Backoffice (pedidos sin validar, pendientes de instalación e instalaciones fallidas) con acceso directo al dealer.
+- **Exportaciones CSV** en Cartera, Evolutivos, Rankings, Alertas y Backoffice respetando filtros activos.
+- **Informe imprimible / PDF** en Portada y Ficha del dealer con estilos `@media print`.
+- El formato antiguo sin hoja `Backoffice` sigue funcionando y desactiva la sección.
+
 ## v0.2.2 — 2026-12-20
 
 - **Rankings**: renombrado el bloque «Fondo 10» a «Dealers a vigilar» y actualizado el texto de la vista.
